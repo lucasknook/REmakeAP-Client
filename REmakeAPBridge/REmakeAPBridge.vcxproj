@@ -147,6 +147,7 @@
   <ItemGroup>
     <ClCompile Include="dllmain.cpp" />
     <ClCompile Include="functionDictionary.cpp" />
+    <ClCompile Include="game\box.cpp" />
     <ClCompile Include="pendingRequests.cpp" />
     <ClCompile Include="game\player.cpp" />
   </ItemGroup>
@@ -155,6 +156,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="functionDictionary.h" />
+    <ClInclude Include="game\box.h" />
     <ClInclude Include="pendingRequests.h" />
     <ClInclude Include="game\player.h" />
   </ItemGroup>

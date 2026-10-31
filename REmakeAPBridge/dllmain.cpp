@@ -6,8 +6,10 @@
 #include <cstdio>
 #include <atomic>
 #include <mutex>
+#include <unordered_map>
 #include "functionDictionary.h"
 #include "game/player.h"
+#include "game/box.h"
 #include "pendingRequests.h"
 #include "external/nlohmann/json.hpp"
 
@@ -19,7 +21,7 @@ using std::vector;
 #pragma comment(lib, "WS2_32.lib")
 
 #define TITLE "RE1 Archipelago Server"
-#define VERSION "0.0.1"
+#define VERSION "0.1.0"
 
 #define EVENTMESSAGE "event"
 #define REQUESTMESSAGE "request"
@@ -53,6 +55,14 @@ namespace {
 	std::mutex sendMutex;
     // Suppresses the local-death event caused by applying an incoming DeathLink.
     std::atomic<bool> suppressNextLocalDeath{ false };
+
+    struct CompletedDelivery {
+        int slotIndex;
+        int32_t itemId;
+        int32_t value;
+    };
+    std::mutex completedDeliveryMutex;
+    std::unordered_map<uint64_t, CompletedDelivery> completedDeliveries;
 }
 
 //Declare Methods
@@ -68,6 +78,9 @@ uint64_t GenerateRequestId();
 void Handshake(string version, string title);
 void RepeatMessage(string messageToCopy);
 void ReadPlayerState();
+void ReadBoxSlots();
+void TestNativeItemBoxWrite();
+void DeliverItem(uint64_t deliveryId, int32_t itemId, int32_t value);
 void TriggerDeathLinkReceived(string source, string cause);
 unsigned int __stdcall PlayerStateMonitorThread(LPVOID parameter);
 
@@ -197,6 +210,37 @@ void ProcessCommand(json command) {
             }
             else if (eventType == "readPlayerState") {
                 ReadPlayerState();
+            }
+            else if (eventType == "readBoxSlots") {
+                ReadBoxSlots();
+            }
+            else if (eventType == "testNativeItemBoxWrite") {
+                TestNativeItemBoxWrite();
+            }
+            else if (eventType == "deliverItem") {
+                const json& args = command["args"];
+                if (!args["deliveryId"].is_number_integer() ||
+                    !args["itemId"].is_number_integer() ||
+                    !args["value"].is_number_integer()) {
+                    SendErrorToClient(MALFORMEDMESSAGE);
+                    return;
+                }
+
+                const auto rawDeliveryId = args["deliveryId"].get<int64_t>();
+                const auto rawItemId = args["itemId"].get<int64_t>();
+                const auto rawValue = args["value"].get<int64_t>();
+
+                if (rawDeliveryId < 0 ||
+                    rawItemId < 0 || rawItemId > INT32_MAX ||
+                    rawValue < 0 || rawValue > INT32_MAX) {
+                    SendErrorToClient(MALFORMEDMESSAGE);
+                    return;
+                }
+
+                DeliverItem(
+                    static_cast<uint64_t>(rawDeliveryId),
+                    static_cast<int32_t>(rawItemId),
+                    static_cast<int32_t>(rawValue));
             }
             else if (eventType == "deathLinkReceived") {
                 if (!command["args"]["source"].is_string() || !command["args"]["cause"].is_string()) {
@@ -469,6 +513,47 @@ void ReadPlayerState() {
     SendJsonMessage(printMessage);
 }
 
+// Read-only diagnostic for the first eight Item Box slots.
+void ReadBoxSlots() {
+    constexpr size_t slotsToRead = 8;
+
+    for (size_t i = 0; i < slotsToRead; ++i) {
+        Box::Slot slot{};
+        uintptr_t slotAddress = 0;
+
+        if (!Box::TryReadSlot(i, slot, &slotAddress)) {
+            json printMessage = {
+                {"messageType", EVENTMESSAGE},
+                {"eventType", "print"},
+                {"args", {{"messageToCopy", "Item Box probe failed while reading slot " + std::to_string(i) + "."}}}
+            };
+            SendJsonMessage(printMessage);
+            return;
+        }
+
+        char addressBuffer[2 * sizeof(uintptr_t) + 1]{};
+        sprintf_s(addressBuffer, "%llX", static_cast<unsigned long long>(slotAddress));
+
+        json printMessage = {
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "print"},
+            {"args", {{"messageToCopy",
+                "Item Box slot " + std::to_string(i) +
+                ": id=" + std::to_string(slot.itemId) +
+                ", value=" + std::to_string(slot.value) +
+                ", idAddress=0x" + string(addressBuffer)}}}
+        };
+        SendJsonMessage(printMessage);
+    }
+
+    json doneMessage = {
+        {"messageType", EVENTMESSAGE},
+        {"eventType", "print"},
+        {"args", {{"messageToCopy", "Item Box read-only probe complete (8 slots; no memory changed)."}}}
+    };
+    SendJsonMessage(doneMessage);
+}
+
 
 unsigned int __stdcall PlayerStateMonitorThread(LPVOID parameter) {
     bool hasPreviousState = false;
@@ -537,6 +622,214 @@ unsigned int __stdcall PlayerStateMonitorThread(LPVOID parameter) {
     }
 
     return 0;
+}
+
+
+void DeliverItem(uint64_t deliveryId, int32_t itemId, int32_t value) {
+    auto sendResult = [&](const string& status, int slotIndex, bool duplicate = false) {
+        json result = {
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "itemDeliveryResult"},
+            {"args", {
+                {"deliveryId", deliveryId},
+                {"status", status},
+                {"slotIndex", slotIndex},
+                {"itemId", itemId},
+                {"value", value},
+                {"duplicate", duplicate}
+            }}
+        };
+        SendJsonMessage(result);
+    };
+
+    // Replayed delivery IDs are acknowledged without inserting a duplicate.
+    {
+        std::lock_guard<std::mutex> lock(completedDeliveryMutex);
+        const auto existing = completedDeliveries.find(deliveryId);
+        if (existing != completedDeliveries.end()) {
+            const CompletedDelivery& completed = existing->second;
+            if (completed.itemId == itemId && completed.value == value) {
+                sendResult("delivered", completed.slotIndex, true);
+            }
+            else {
+                sendResult("id_conflict", -1);
+            }
+            return;
+        }
+    }
+
+    if (itemId <= 0) {
+        sendResult("invalid_item", -1);
+        return;
+    }
+
+    uint8_t playerState = 0;
+    uintptr_t stateAddress = 0;
+    if (!Player::TryReadPlayerState(playerState, stateAddress)) {
+        sendResult("state_unavailable", -1);
+        return;
+    }
+
+    // State 16 is the Item Box/inventory state.
+    if (playerState == 16) {
+        sendResult("blocked_itembox", -1);
+        return;
+    }
+
+    // Find the first empty slot. An empty slot has both fields set to zero.
+    int emptySlotIndex = -1;
+    for (size_t i = 0; i < Box::SlotCount; ++i) {
+        Box::Slot current{};
+        if (!Box::TryReadSlot(i, current)) {
+            sendResult("slot_read_failed", -1);
+            return;
+        }
+
+        if (current.itemId == 0 && current.value == 0) {
+            emptySlotIndex = static_cast<int>(i);
+            break;
+        }
+    }
+
+    if (emptySlotIndex < 0) {
+        sendResult("no_empty_slot", -1);
+        return;
+    }
+
+    // Recheck state immediately before modifying the game.
+    if (!Player::TryReadPlayerState(playerState, stateAddress)) {
+        sendResult("state_unavailable", -1);
+        return;
+    }
+    if (playerState == 16) {
+        sendResult("blocked_itembox", -1);
+        return;
+    }
+
+    const Box::Slot incoming{ itemId, value };
+    if (!Box::TrySetSlotNative(static_cast<size_t>(emptySlotIndex), incoming)) {
+        sendResult("native_setter_failed", -1);
+        return;
+    }
+
+    Box::Slot readBack{};
+    if (!Box::TryReadSlot(static_cast<size_t>(emptySlotIndex), readBack)) {
+        sendResult("readback_failed", emptySlotIndex);
+        return;
+    }
+
+    if (readBack.itemId != itemId || readBack.value != value) {
+        sendResult("readback_mismatch", emptySlotIndex);
+        return;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(completedDeliveryMutex);
+        completedDeliveries[deliveryId] = {
+            emptySlotIndex,
+            itemId,
+            value
+        };
+    }
+
+    sendResult("delivered", emptySlotIndex);
+}
+
+
+void TestNativeItemBoxWrite() {
+    constexpr size_t TEST_SLOT = 0;
+    constexpr int32_t TEST_ITEM_ID = 0x44;
+    constexpr int32_t TEST_QUANTITY = 3;
+
+    uintptr_t playerAddress = 0;
+    if (!Player::TryGetPlayerAddress(playerAddress)) {
+        SendJsonMessage({
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "print"},
+            {"args", {{"messageToCopy", "Native Item Box test aborted: player pointer unreadable."}}}
+        });
+        return;
+    }
+
+    uint8_t playerState = 0;
+    uintptr_t stateAddress = 0;
+    if (!Player::TryReadPlayerState(playerState, stateAddress)) {
+        SendJsonMessage({
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "print"},
+            {"args", {{"messageToCopy", "Native Item Box test aborted: player state unreadable."}}}
+        });
+        return;
+    }
+
+    if (playerState == 16) {
+        SendJsonMessage({
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "print"},
+            {"args", {{"messageToCopy", "Native Item Box test blocked: player is currently in state 16 (Item Box/inventory)."}}}
+        });
+        return;
+    }
+
+    Box::Slot before{};
+    if (!Box::TryReadSlot(TEST_SLOT, before)) {
+        SendJsonMessage({
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "print"},
+            {"args", {{"messageToCopy", "Native Item Box test aborted: slot 0 unreadable."}}}
+        });
+        return;
+    }
+
+    // Never overwrite an occupied slot during this initial test.
+    if (before.itemId != 0 || before.value != 0) {
+        SendJsonMessage({
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "print"},
+            {"args", {{"messageToCopy", "Native Item Box test aborted: slot 0 is not empty. Nothing was changed."}}}
+        });
+        return;
+    }
+
+    const Box::Slot testItem{ TEST_ITEM_ID, TEST_QUANTITY };
+
+    SendJsonMessage({
+        {"messageType", EVENTMESSAGE},
+        {"eventType", "print"},
+        {"args", {{"messageToCopy", "Calling native Item Box setter at RVA 0xEF260 for bank 0, slot 0, item 68, quantity 3."}}}
+    });
+
+    if (!Box::TrySetSlotNative(TEST_SLOT, testItem)) {
+        SendJsonMessage({
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "print"},
+            {"args", {{"messageToCopy", "Native Item Box setter was not called or failed its address/signature checks. Nothing can be confirmed."}}}
+        });
+        return;
+    }
+
+    Box::Slot after{};
+    if (!Box::TryReadSlot(TEST_SLOT, after)) {
+        SendJsonMessage({
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "print"},
+            {"args", {{"messageToCopy", "Native setter returned, but slot 0 could not be read back."}}}
+        });
+        return;
+    }
+
+    char message[256]{};
+    sprintf_s(
+        message,
+        "Native setter read-back: slot 0 ID=%d, value=%d (expected ID=68, value=3).",
+        after.itemId,
+        after.value);
+
+    SendJsonMessage({
+        {"messageType", EVENTMESSAGE},
+        {"eventType", "print"},
+        {"args", {{"messageToCopy", message}}}
+    });
 }
 
 // PROXY CODE

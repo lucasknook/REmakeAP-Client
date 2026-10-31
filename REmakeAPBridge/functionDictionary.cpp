@@ -14,6 +14,9 @@ static const unordered_map<string, vector<string>> functionDictionary = {
 	//Events
 	{"repeat", {"messageToCopy"}},
 	{"readPlayerState", {}},
+	{"readBoxSlots", {}},
+	{"testNativeItemBoxWrite", {}},
+	{"deliverItem", {"deliveryId", "itemId", "value"}},
 	{"deathLinkReceived", {"source", "cause"}},
 
 	//Responses
