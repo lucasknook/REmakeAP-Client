@@ -6,8 +6,10 @@
 #include <cstdio>
 #include <atomic>
 #include <mutex>
+#include <unordered_map>
 #include "functionDictionary.h"
 #include "game/player.h"
+#include "game/box.h"
 #include "pendingRequests.h"
 #include "external/nlohmann/json.hpp"
 
@@ -19,7 +21,7 @@ using std::vector;
 #pragma comment(lib, "WS2_32.lib")
 
 #define TITLE "RE1 Archipelago Server"
-#define VERSION "0.0.1"
+#define VERSION "0.1.0"
 
 #define EVENTMESSAGE "event"
 #define REQUESTMESSAGE "request"
@@ -53,6 +55,14 @@ namespace {
 	std::mutex sendMutex;
     // Suppresses the local-death event caused by applying an incoming DeathLink.
     std::atomic<bool> suppressNextLocalDeath{ false };
+
+    struct CompletedDelivery {
+        int slotIndex;
+        int32_t itemId;
+        int32_t value;
+    };
+    std::mutex completedDeliveryMutex;
+    std::unordered_map<uint64_t, CompletedDelivery> completedDeliveries;
 }
 
 //Declare Methods
@@ -66,8 +76,7 @@ void SendErrorToClient(int error);
 void InitiateDisconnection();
 uint64_t GenerateRequestId();
 void Handshake(string version, string title);
-void RepeatMessage(string messageToCopy);
-void ReadPlayerState();
+void DeliverItem(uint64_t deliveryId, int32_t itemId, int32_t value);
 void TriggerDeathLinkReceived(string source, string cause);
 unsigned int __stdcall PlayerStateMonitorThread(LPVOID parameter);
 
@@ -192,11 +201,30 @@ void ProcessCommand(json command) {
                 return;
             }
             //Event Commands
-            if (eventType == "repeat") {
-                RepeatMessage(command["args"]["messageToCopy"]);
-            }
-            else if (eventType == "readPlayerState") {
-                ReadPlayerState();
+            else if (eventType == "deliverItem") {
+                const json& args = command["args"];
+                if (!args["deliveryId"].is_number_integer() ||
+                    !args["itemId"].is_number_integer() ||
+                    !args["value"].is_number_integer()) {
+                    SendErrorToClient(MALFORMEDMESSAGE);
+                    return;
+                }
+
+                const auto rawDeliveryId = args["deliveryId"].get<int64_t>();
+                const auto rawItemId = args["itemId"].get<int64_t>();
+                const auto rawValue = args["value"].get<int64_t>();
+
+                if (rawDeliveryId < 0 ||
+                    rawItemId < 0 || rawItemId > INT32_MAX ||
+                    rawValue < 0 || rawValue > INT32_MAX) {
+                    SendErrorToClient(MALFORMEDMESSAGE);
+                    return;
+                }
+
+                DeliverItem(
+                    static_cast<uint64_t>(rawDeliveryId),
+                    static_cast<int32_t>(rawItemId),
+                    static_cast<int32_t>(rawValue));
             }
             else if (eventType == "deathLinkReceived") {
                 if (!command["args"]["source"].is_string() || !command["args"]["cause"].is_string()) {
@@ -373,20 +401,6 @@ void Handshake(string version, string title) {
 	}
 }
 
-void RepeatMessage(string messageToCopy) {
-    json printMessage = {
-        {"messageType", "event"},
-        {"eventType", "print"},
-        {
-            "args",
-            {
-                {"messageToCopy", "Repeated: " + messageToCopy}
-            }
-        }
-    };
-    SendJsonMessage(printMessage);
-}
-
 // Apply an incoming Archipelago DeathLink by setting the tested player-state byte to 4.
 // The monitor suppresses the localDeath event caused by this write to avoid an echo.
 void TriggerDeathLinkReceived(string source, string cause) {
@@ -442,34 +456,6 @@ void TriggerDeathLinkReceived(string source, string cause) {
 
 // Read-only diagnostic for the candidate RE1 player-state address.
 // This does not modify game memory.
-void ReadPlayerState() {
-    uint8_t playerState = 0;
-    uintptr_t candidateAddress = 0;
-
-    if (!Player::TryReadPlayerState(playerState, candidateAddress)) {
-        json printMessage = {
-            {"messageType", EVENTMESSAGE},
-            {"eventType", "print"},
-            {"args", {{"messageToCopy", "Player-state probe failed: candidate address was not readable."}}}
-        };
-        SendJsonMessage(printMessage);
-        return;
-    }
-
-    json printMessage = {
-        {"messageType", EVENTMESSAGE},
-        {"eventType", "print"},
-        {"args", {{"messageToCopy", "Player-state probe: value=" + std::to_string(static_cast<unsigned int>(playerState)) +
-            ", address=0x" + [] (uintptr_t value) {
-                char buffer[2 * sizeof(uintptr_t) + 1]{};
-                sprintf_s(buffer, "%llX", static_cast<unsigned long long>(value));
-                return string(buffer);
-            }(candidateAddress)}}}
-    };
-    SendJsonMessage(printMessage);
-}
-
-
 unsigned int __stdcall PlayerStateMonitorThread(LPVOID parameter) {
     bool hasPreviousState = false;
     uint8_t previousState = 0;
@@ -486,20 +472,6 @@ unsigned int __stdcall PlayerStateMonitorThread(LPVOID parameter) {
                 if (!hasPreviousState && currentState == 4) {
                     suppressNextLocalDeath.exchange(false);
                 }
-
-                // Keep the existing state-change diagnostic.
-                json message = {
-                    {"messageType", EVENTMESSAGE},
-                    {"eventType", "print"},
-                    {"args", {
-                        {"messageToCopy",
-                            "Player state changed: " +
-                            std::to_string(
-                                static_cast<unsigned int>(currentState))}
-                    }}
-                };
-
-                SendJsonMessage(message);
 
                 // Notify the Python client when a new death is detected.
                 if (hasPreviousState &&
@@ -538,6 +510,148 @@ unsigned int __stdcall PlayerStateMonitorThread(LPVOID parameter) {
 
     return 0;
 }
+
+
+void DeliverItem(uint64_t deliveryId, int32_t itemId, int32_t value) {
+    auto sendResult = [&](const string& status, int slotIndex, bool duplicate = false) {
+        json result = {
+            {"messageType", EVENTMESSAGE},
+            {"eventType", "itemDeliveryResult"},
+            {"args", {
+                {"deliveryId", deliveryId},
+                {"status", status},
+                {"slotIndex", slotIndex},
+                {"itemId", itemId},
+                {"value", value},
+                {"duplicate", duplicate}
+            }}
+        };
+        SendJsonMessage(result);
+    };
+
+    // Replayed delivery IDs are acknowledged without inserting a duplicate.
+    {
+        std::lock_guard<std::mutex> lock(completedDeliveryMutex);
+        const auto existing = completedDeliveries.find(deliveryId);
+        if (existing != completedDeliveries.end()) {
+            const CompletedDelivery& completed = existing->second;
+            if (completed.itemId == itemId && completed.value == value) {
+                sendResult("delivered", completed.slotIndex, true);
+            }
+            else {
+                sendResult("id_conflict", -1);
+            }
+            return;
+        }
+    }
+
+    if (itemId <= 0) {
+        sendResult("invalid_item", -1);
+        return;
+    }
+
+    // The discovered menu flag is 0 in the main menu and 1 in-game.
+    // Fail closed if it cannot be read: never deliver while game state is uncertain.
+    uint8_t mainMenuFlag = 0;
+    uintptr_t mainMenuFlagAddress = 0;
+    if (!Player::TryReadMainMenuFlag(mainMenuFlag, mainMenuFlagAddress)) {
+        sendResult("menu_state_unavailable", -1);
+        return;
+    }
+    if (mainMenuFlag == 0) {
+        sendResult("blocked_mainmenu", -1);
+        return;
+    }
+    if (mainMenuFlag != 1) {
+        sendResult("menu_state_unavailable", -1);
+        return;
+    }
+
+    uint8_t playerState = 0;
+    uintptr_t stateAddress = 0;
+    if (!Player::TryReadPlayerState(playerState, stateAddress)) {
+        sendResult("state_unavailable", -1);
+        return;
+    }
+
+    // State 16 is the Item Box/inventory state.
+    if (playerState == 16) {
+        sendResult("blocked_itembox", -1);
+        return;
+    }
+
+    // Find the first empty slot. An empty slot has both fields set to zero.
+    int emptySlotIndex = -1;
+    for (size_t i = 0; i < Box::SlotCount; ++i) {
+        Box::Slot current{};
+        if (!Box::TryReadSlot(i, current)) {
+            sendResult("slot_read_failed", -1);
+            return;
+        }
+
+        if (current.itemId == 0 && current.value == 0) {
+            emptySlotIndex = static_cast<int>(i);
+            break;
+        }
+    }
+
+    if (emptySlotIndex < 0) {
+        sendResult("no_empty_slot", -1);
+        return;
+    }
+
+    // Recheck both menu and Item Box state immediately before modifying the game.
+    if (!Player::TryReadMainMenuFlag(mainMenuFlag, mainMenuFlagAddress)) {
+        sendResult("menu_state_unavailable", -1);
+        return;
+    }
+    if (mainMenuFlag == 0) {
+        sendResult("blocked_mainmenu", -1);
+        return;
+    }
+    if (mainMenuFlag != 1) {
+        sendResult("menu_state_unavailable", -1);
+        return;
+    }
+
+    if (!Player::TryReadPlayerState(playerState, stateAddress)) {
+        sendResult("state_unavailable", -1);
+        return;
+    }
+    if (playerState == 16) {
+        sendResult("blocked_itembox", -1);
+        return;
+    }
+
+    const Box::Slot incoming{ itemId, value };
+    if (!Box::TrySetSlotNative(static_cast<size_t>(emptySlotIndex), incoming)) {
+        sendResult("native_setter_failed", -1);
+        return;
+    }
+
+    Box::Slot readBack{};
+    if (!Box::TryReadSlot(static_cast<size_t>(emptySlotIndex), readBack)) {
+        sendResult("readback_failed", emptySlotIndex);
+        return;
+    }
+
+    if (readBack.itemId != itemId || readBack.value != value) {
+        sendResult("readback_mismatch", emptySlotIndex);
+        return;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(completedDeliveryMutex);
+        completedDeliveries[deliveryId] = {
+            emptySlotIndex,
+            itemId,
+            value
+        };
+    }
+
+    sendResult("delivered", emptySlotIndex);
+}
+
 
 // PROXY CODE
 // ==========

@@ -1,21 +1,36 @@
 #include "player.h"
 
 bool Player::TryReadPlayerState(uint8_t& value, uintptr_t& address) {
-    // GetModuleHandleW(nullptr) returns the base address of the current process executable (bhd.exe).
-    const HMODULE executableModule = GetModuleHandleW(nullptr);
-    if (executableModule == nullptr) {
-        return false;
-    }
-
-    const uintptr_t moduleBase = reinterpret_cast<uintptr_t>(executableModule);
-    
     uintptr_t playerAddress = 0;
 
     if (!Player::TryGetPlayerAddress(playerAddress)) {
+        address = 0;
         return false;
     }
 
-    address = playerAddress + 0x2D;
+    address = playerAddress + PlayerStateOffset;
+
+    SIZE_T bytesRead = 0;
+    const BOOL succeeded = ReadProcessMemory(
+        GetCurrentProcess(),
+        reinterpret_cast<LPCVOID>(address),
+        &value,
+        sizeof(value),
+        &bytesRead
+    );
+
+    return succeeded != FALSE && bytesRead == sizeof(value);
+}
+
+bool Player::TryReadMainMenuFlag(uint8_t& value, uintptr_t& address) {
+    uintptr_t playerAddress = 0;
+
+    if (!Player::TryGetPlayerAddress(playerAddress)) {
+        address = 0;
+        return false;
+    }
+
+    address = playerAddress + MainMenuFlagOffset;
 
     SIZE_T bytesRead = 0;
     const BOOL succeeded = ReadProcessMemory(
@@ -51,12 +66,13 @@ bool Player::TryGetPlayerAddress(uintptr_t& playerAddress) {
 
 bool Player::TryWritePlayerState(uint8_t value, uintptr_t& address) {
     uintptr_t playerAddress = 0;
+
     if (!Player::TryGetPlayerAddress(playerAddress)) {
         address = 0;
         return false;
     }
 
-    address = playerAddress + 0x2D;
+    address = playerAddress + PlayerStateOffset;
 
     SIZE_T bytesWritten = 0;
     const BOOL succeeded = WriteProcessMemory(

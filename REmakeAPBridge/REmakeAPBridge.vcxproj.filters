@@ -24,6 +24,12 @@
     <ClCompile Include="pendingRequests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="game\player.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="game\box.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="dinput8.def">
@@ -35,6 +41,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="pendingRequests.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="game\player.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="game\box.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

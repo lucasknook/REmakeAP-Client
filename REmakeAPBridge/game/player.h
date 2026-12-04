@@ -4,14 +4,22 @@
 #include <cstdint>
 
 namespace Player {
-    // Address of the global pointer to the player structure
+    // Address of the global pointer to the player structure.
     constexpr uintptr_t PlayerPointerAddress = 0x00CF2F28;
 
-    // Reads one byte from the candidate state address without modifying game memory.
-    // Returns false if the module base or memory read is unavailable.
+    // Offsets relative to the player structure.
+    constexpr uintptr_t PlayerStateOffset = 0x2D;
+    constexpr uintptr_t MainMenuFlagOffset = 0xE477D;
+
+    // Reads the player state byte.
     bool TryReadPlayerState(uint8_t& value, uintptr_t& address);
-    // Writes one byte to the player-state address. Returns false on a failed write.
+
+    // Reads the discovered menu flag: 0 = main menu, 1 = in game.
+    bool TryReadMainMenuFlag(uint8_t& value, uintptr_t& address);
+
+    // Writes the player state byte.
     bool TryWritePlayerState(uint8_t value, uintptr_t& address);
+
+    // Reads the player structure pointer from the game's global pointer.
     bool TryGetPlayerAddress(uintptr_t& playerAddress);
 }
-

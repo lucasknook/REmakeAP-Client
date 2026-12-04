@@ -6,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 from enum import Enum
+from collections import deque
 
 ARCHIPELAGO_ROOT = Path(__file__).resolve().parent / "archipelago-source"
 sys.path.insert(0, str(ARCHIPELAGO_ROOT))
@@ -14,7 +15,7 @@ from CommonClient import CommonContext
 from functionDictionary import VerifyFunctionArguments
 
 TITLE = "RE1 Archipelago Client"
-VERSION = "0.0.1"
+VERSION = "0.1.0"
 
 # Local TCP bridge exposed by the RE1R DLL.
 DLL_HOST = "127.0.0.1"
@@ -26,6 +27,10 @@ AP_SERVER_ADDRESS = ""
 AP_SLOT_NAME = ""
 AP_PASSWORD = ""
 
+# Keep the corrected RE1 item definitions beside client.py.
+ITEMS_JSON_PATH = Path(__file__).resolve().parent / "items.json"
+_item_definitions = None
+
 class State(Enum):
     DISCONNECTED = 1
     CONNECTING = 2
@@ -33,16 +38,46 @@ class State(Enum):
 
 class RE1RContext(CommonContext):
     tags = CommonContext.tags | {"DeathLink", "TextOnly"}
-    game = ""
+    game = None
     items_handling = 0b111
     want_slot_data = False
+
+    def __init__(self):
+        super().__init__()
+        self.game = "Resident Evil 1 Remake"
+        self.last_logged_item_count = 0
+        self.logged_session = None
+        self.slot_data = {}
+
+    def on_package(self, cmd, args):
+        if cmd == "Connected":
+            session = (self.server_seed_name, self.team, self.slot)
+
+            if session != self.logged_session:
+                self.last_logged_item_count = 0
+                self.logged_session = session
+
+            self.slot_data = args.get("slot_data", {})
+
+            print(f"Character: {self.slot_data.get('character', 'Unknown')}")
+            print(f"Difficulty: {self.slot_data.get('difficulty', 'Unknown')}")
+
+        elif cmd == "ReceivedItems":
+            new_items = self.items_received[self.last_logged_item_count:]
+
+            for item in new_items:
+                sender = self.player_names.get(item.player, f"Player {item.player}")
+                ProcessReceivedItem(item.item, source=f"Archipelago ({sender})")
+
+            self.last_logged_item_count = len(self.items_received)
+
 
     async def server_auth(self, password_requested=False):
         if password_requested and not self.password:
             await super().server_auth(password_requested)
 
         await self.get_username()
-        await self.send_connect(game="")
+        await self.send_connect(game=self.game)
 
     def on_deathlink(self, data):
         super().on_deathlink(data)
@@ -85,6 +120,15 @@ def RunArchipelago(address, username, password):
 
 state = State.DISCONNECTED
 dll_bridge = None
+
+# In-memory delivery queue for items received from Archipelago or test commands.
+pending_item_queue = deque()
+queue_lock = threading.Lock()
+# Nanosecond timestamp gives delivery IDs a low collision risk across client restarts.
+next_delivery_id = time.time_ns()
+in_flight_delivery = None
+last_delivery_send = 0.0
+queue_retry_after = 0.0
 
 
 class DLLBridge:
@@ -170,6 +214,8 @@ def main():
     global dll_bridge
 
     print("=== RE1R Archipelago Client ===")
+    threading.Thread(target=ConsoleCommandLoop, daemon=True).start()
+    threading.Thread(target=ItemDeliveryWorker, daemon=True).start()
     if AP_SERVER_ADDRESS and AP_SLOT_NAME:
         ap_thread = threading.Thread(
             target=RunArchipelago,
@@ -225,6 +271,333 @@ def ReceiveMessages(sock):
             return
 
 
+def ConsoleCommandLoop():
+    """Accept manual queue test commands without blocking the DLL receive loop."""
+    while True:
+        try:
+            command = input().strip()
+        except (EOFError, OSError):
+            return
+
+        parts = command.split()
+        if not parts:
+            continue
+
+        action = parts[0].lower()
+
+        if action == "queue-add":
+            if len(parts) != 3:
+                print("Usage: queue-add <native_item_id> <value>")
+                continue
+            try:
+                item_id = int(parts[1], 0)
+                value = int(parts[2], 0)
+            except ValueError:
+                print("Item ID and value must be integers (decimal or 0x-prefixed hex).")
+                continue
+            if item_id <= 0 or value < 0 or item_id > 0x7FFFFFFF or value > 0x7FFFFFFF:
+                print("Item ID must be positive and both values must fit in a signed 32-bit integer.")
+                continue
+            EnqueueItem(item_id, value)
+
+        elif action == "queue-test":
+            # Known-good native test tuple previously confirmed in-game.
+            EnqueueItem(0x44, 3)
+
+        elif action == "test-receive":
+            if len(parts) != 2:
+                print("Usage: test-receive <archipelago_item_id>")
+                continue
+            try:
+                ap_item_id = int(parts[1], 0)
+            except ValueError:
+                print("Archipelago item ID must be an integer (decimal or 0x-prefixed hex).")
+                continue
+            ProcessReceivedItem(ap_item_id, source="TEST")
+
+        elif action == "queue-status":
+            PrintQueueStatus()
+
+        elif action == "queue-retry":
+            global queue_retry_after
+            with queue_lock:
+                queue_retry_after = 0.0
+            print("Queue retry requested.")
+
+        else:
+            print(
+                "Commands: queue-add <item_id> <value>, queue-test, "
+                "test-receive <ap_item_id>, queue-status, queue-retry"
+            )
+
+
+def ConvertAPItemID(ap_item_id: int) -> int:
+    """
+    Temporary conversion while APWorld ID generation is being clarified.
+
+    Current assumption: the received Archipelago ID is already the native
+    RE1 item ID. Change this function later if Dave's APWorld uses offsets
+    or another ID scheme.
+    """
+    return ap_item_id
+
+
+def LoadItemDefinitions():
+    """Load the RE1 items.json file once, from beside client.py."""
+    global _item_definitions
+
+    if _item_definitions is not None:
+        return _item_definitions
+
+    try:
+        with ITEMS_JSON_PATH.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+    except FileNotFoundError:
+        print(
+            f"Cannot process received items: {ITEMS_JSON_PATH.name} "
+            f"was not found beside client.py."
+        )
+        return None
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"Could not load {ITEMS_JSON_PATH.name}: {error}")
+        return None
+
+    if not isinstance(data, list):
+        print(f"Invalid {ITEMS_JSON_PATH.name}: expected a JSON list.")
+        return None
+
+    _item_definitions = data
+    print(f"Loaded {len(_item_definitions)} item definitions from {ITEMS_JSON_PATH.name}.")
+    return _item_definitions
+
+
+def FindItemDefinitionByNativeID(native_item_id: int):
+    """Find an ordinary RE1 item by its decimal in-game ID."""
+    definitions = LoadItemDefinitions()
+    if definitions is None:
+        return None
+
+    for item_data in definitions:
+        decimal_id = item_data.get("decimal")
+        if decimal_id is None:
+            continue
+
+        try:
+            if int(str(decimal_id), 10) == native_item_id:
+                return item_data
+        except (TypeError, ValueError):
+            print(
+                f"Skipping invalid decimal ID in items.json for "
+                f"{item_data.get('name', 'unnamed item')}."
+            )
+
+    return None
+
+
+def FindSpecialItemByAPID(ap_item_id: int):
+    """
+    Find entries without a native decimal ID, such as Victory.
+    These are recognized but must not be sent to the native Item Box.
+    """
+    definitions = LoadItemDefinitions()
+    if definitions is None:
+        return None
+
+    for item_data in definitions:
+        if item_data.get("decimal") is not None:
+            continue
+
+        try:
+            if int(item_data.get("id")) == ap_item_id:
+                return item_data
+        except (TypeError, ValueError):
+            continue
+
+    return None
+
+
+def ProcessReceivedItem(ap_item_id: int, source: str = "Archipelago"):
+    """
+    Shared item-processing path for real ReceivedItems packets and
+    the test-receive console command.
+    """
+    try:
+        ap_item_id = int(ap_item_id)
+    except (TypeError, ValueError):
+        print(f"Ignoring invalid received item ID: {ap_item_id!r}")
+        return
+
+    native_item_id = ConvertAPItemID(ap_item_id)
+    item_data = FindItemDefinitionByNativeID(native_item_id)
+
+    if item_data is None:
+        special_item = FindSpecialItemByAPID(ap_item_id)
+        if special_item is not None:
+            print(
+                f"[{source}] Received special item '{special_item.get('name', 'Unknown')}' "
+                f"(AP ID: {ap_item_id}); it has no native RE1 item ID and will not "
+                "be sent to the Item Box."
+            )
+            return
+
+        print(
+            f"[{source}] Unknown item ID {ap_item_id} "
+            f"(converted native ID: {native_item_id}); not queued."
+        )
+        return
+
+    try:
+        quantity = int(item_data["count"])
+    except (KeyError, TypeError, ValueError):
+        print(
+            f"[{source}] Item '{item_data.get('name', 'Unknown')}' has no valid "
+            "count in items.json; not queued."
+        )
+        return
+
+    if native_item_id <= 0 or quantity <= 0:
+        print(
+            f"[{source}] Invalid native item data for "
+            f"'{item_data.get('name', 'Unknown')}': "
+            f"item_id={native_item_id}, count={quantity}; not queued."
+        )
+        return
+
+    print(
+        f"[{source}] Received '{item_data.get('name', 'Unknown')}' "
+        f"(AP ID: {ap_item_id} -> native ID: {native_item_id}, "
+        f"quantity: {quantity})."
+    )
+    EnqueueItem(native_item_id, quantity)
+
+
+def EnqueueItem(item_id: int, value: int):
+    global next_delivery_id
+    with queue_lock:
+        delivery = {
+            "delivery_id": next_delivery_id,
+            "item_id": item_id,
+            "value": value
+        }
+        next_delivery_id += 1
+        pending_item_queue.append(delivery)
+        position = len(pending_item_queue)
+    print(
+        f"Queued delivery {delivery['delivery_id']}: "
+        f"item_id={item_id} (0x{item_id:X}), value={value}. "
+        f"Queue position: {position}."
+    )
+
+
+def PrintQueueStatus():
+    with queue_lock:
+        queued = list(pending_item_queue)
+        in_flight = dict(in_flight_delivery) if in_flight_delivery else None
+
+    print(f"Pending queue: {len(queued)} item(s).")
+    if in_flight:
+        print(f"In flight: delivery {in_flight['delivery_id']}.")
+    for entry in queued:
+        print(
+            f"  #{entry['delivery_id']}: item_id={entry['item_id']} "
+            f"(0x{entry['item_id']:X}), value={entry['value']}"
+        )
+
+
+def ItemDeliveryWorker():
+    """Send one queued item at a time and retry the same ID until acknowledged."""
+    global in_flight_delivery, last_delivery_send
+
+    while True:
+        time.sleep(0.2)
+
+        if state != State.CONNECTED or dll_bridge is None or not dll_bridge.connected:
+            continue
+
+        now = time.monotonic()
+        message = None
+
+        with queue_lock:
+            if not pending_item_queue or now < queue_retry_after:
+                continue
+
+            if in_flight_delivery is None:
+                in_flight_delivery = dict(pending_item_queue[0])
+
+            # Resend the same delivery ID if an acknowledgement was lost.
+            # The DLL deduplicates completed IDs during its lifetime.
+            if now - last_delivery_send >= 2.0:
+                message = {
+                    "messageType": "event",
+                    "eventType": "deliverItem",
+                    "args": {
+                        "deliveryId": in_flight_delivery["delivery_id"],
+                        "itemId": in_flight_delivery["item_id"],
+                        "value": in_flight_delivery["value"]
+                    }
+                }
+                last_delivery_send = now
+
+        if message is not None:
+            SendMessage(message)
+
+
+def HandleItemDeliveryResult(args):
+    global in_flight_delivery, last_delivery_send, queue_retry_after
+
+    try:
+        delivery_id = int(args["deliveryId"])
+        status_text = str(args["status"])
+        slot_index = int(args.get("slotIndex", -1))
+        duplicate = bool(args.get("duplicate", False))
+    except (KeyError, TypeError, ValueError):
+        print("Received malformed item delivery acknowledgement.")
+        return
+
+    with queue_lock:
+        if not pending_item_queue:
+            print(f"Ignoring delivery result for #{delivery_id}: queue is empty.")
+            return
+
+        front = pending_item_queue[0]
+        if front["delivery_id"] != delivery_id:
+            print(
+                f"Ignoring out-of-order delivery result #{delivery_id}; "
+                f"current queue head is #{front['delivery_id']}."
+            )
+            return
+
+        if status_text == "delivered":
+            pending_item_queue.popleft()
+            in_flight_delivery = None
+            last_delivery_send = 0.0
+            queue_retry_after = 0.0
+            delivered = True
+        else:
+            # Keep the item at the head of the queue and retry later.
+            in_flight_delivery = None
+            last_delivery_send = 0.0
+            queue_retry_after = time.monotonic() + 1.5
+            delivered = False
+
+    if delivered:
+        suffix = " (duplicate acknowledgement; not inserted twice)" if duplicate else ""
+        print(
+            f"Delivery #{delivery_id} confirmed in Item Box slot {slot_index}{suffix}. "
+            f"{QueueLength()} item(s) remain."
+        )
+    else:
+        print(
+            f"Delivery #{delivery_id} not completed: {status_text}. "
+            "The item remains queued and will be retried."
+        )
+
+
+def QueueLength():
+    with queue_lock:
+        return len(pending_item_queue)
+
+
 def ProcessCommand(command):
     global state
     match state:
@@ -258,21 +631,6 @@ def ProcessCommand(command):
                                 return
                             state = State.CONNECTED
                             print("Successfully connected to DLL Server")
-                            #Immediately send Repeat command
-                            repeatCommand = {
-                                    "messageType": "event",
-                                    "eventType": "repeat",
-                                    "args": {
-                                        "messageToCopy": "Example repeat"
-                                    }
-                                }
-                            SendMessage(repeatCommand)
-                            readPlayerStateCommand = {
-                                "messageType": "event",
-                                "eventType": "readPlayerState",
-                                "args": {}
-                            }
-                            SendMessage(readPlayerStateCommand)
                         case _:
                             print(f"Invalid eventType {command['eventType']}")
                 case _:
@@ -302,6 +660,8 @@ def ProcessCommand(command):
                             print(f"{command['args']['messageToCopy']}")
                         case "localDeath":
                             HandleLocalDeath()
+                        case "itemDeliveryResult":
+                            HandleItemDeliveryResult(command["args"])
                         case _:
                             print(f"Invalid eventType {command['eventType']}")
                 case _:

@@ -31,9 +31,9 @@ def InstallMod():
         return
     
     #Get current build
-    currentBuild = Path("Release/dinput8.dll")
+    currentBuild = Path("Debug/dinput8.dll")
     if not currentBuild.exists():
-        print("No build found in Releases folder. Please build Release dll")
+        print("No build found in Debug folder. Please build Release dll")
         return
 
     #Copy build
