@@ -121,8 +121,7 @@ def RunArchipelago(address, username, password):
 state = State.DISCONNECTED
 dll_bridge = None
 
-# In-memory delivery queue. Persistence and AP ReceivedItems integration
-# will be added after the simulated delivery path is verified.
+# In-memory delivery queue for items received from Archipelago or test commands.
 pending_item_queue = deque()
 queue_lock = threading.Lock()
 # Nanosecond timestamp gives delivery IDs a low collision risk across client restarts.
@@ -324,9 +323,6 @@ def ConsoleCommandLoop():
             with queue_lock:
                 queue_retry_after = 0.0
             print("Queue retry requested.")
-
-        elif action == "test-itembox":
-            print("The old direct test command is disabled. Use 'queue-test' instead.")
 
         else:
             print(
@@ -635,30 +631,6 @@ def ProcessCommand(command):
                                 return
                             state = State.CONNECTED
                             print("Successfully connected to DLL Server")
-                            #Immediately send Repeat command
-                            repeatCommand = {
-                                    "messageType": "event",
-                                    "eventType": "repeat",
-                                    "args": {
-                                        "messageToCopy": "Example repeat"
-                                    }
-                                }
-                            SendMessage(repeatCommand)
-                            readPlayerStateCommand = {
-                                "messageType": "event",
-                                "eventType": "readPlayerState",
-                                "args": {}
-                            }
-                            SendMessage(readPlayerStateCommand)
-                            # Read the first eight Item Box slots.
-                            readBoxSlotsCommand = {
-                                "messageType": "event",
-                                "eventType": "readBoxSlots",
-                                "args": {}
-                            }
-                            SendMessage(readBoxSlotsCommand)
-                            # Native Item Box writes are manual only.
-                            # Type 'test-itembox' in this console when ready to test.
                         case _:
                             print(f"Invalid eventType {command['eventType']}")
                 case _:

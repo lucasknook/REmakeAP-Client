@@ -27,10 +27,6 @@ namespace Box
     // slotAddress, when supplied, receives the address of the slot's item ID.
     bool TryReadSlot(std::size_t slotIndex, Slot& slot,
                      uintptr_t* slotAddress = nullptr);
-
-    bool TryWriteSlot(std::size_t slotIndex, const Slot& slot,
-                      uintptr_t* slotAddress = nullptr);
-
     // Calls the game's native Item Box setter for bank 0.
     // The target slot must be valid; callers should check whether it is empty first.
     bool TrySetSlotNative(std::size_t slotIndex, const Slot& slot);
