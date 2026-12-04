@@ -29,6 +29,29 @@ bool Player::TryReadPlayerState(uint8_t& value, uintptr_t& address) {
     return succeeded != FALSE && bytesRead == sizeof(value);
 }
 
+bool Player::TryReadMainMenuFlag(uint8_t& value, uintptr_t& address) {
+    uintptr_t playerAddress = 0;
+
+    if (!Player::TryGetPlayerAddress(playerAddress)) {
+        address = 0;
+        return false;
+    }
+
+    // Discovered flag: [0x00CF2F28] + 0xE477D.
+    address = playerAddress + MainMenuFlagOffset;
+
+    SIZE_T bytesRead = 0;
+    const BOOL succeeded = ReadProcessMemory(
+        GetCurrentProcess(),
+        reinterpret_cast<LPCVOID>(address),
+        &value,
+        sizeof(value),
+        &bytesRead
+    );
+
+    return succeeded != FALSE && bytesRead == sizeof(value);
+}
+
 bool Player::TryGetPlayerAddress(uintptr_t& playerAddress) {
     playerAddress = 0;
 

@@ -663,6 +663,23 @@ void DeliverItem(uint64_t deliveryId, int32_t itemId, int32_t value) {
         return;
     }
 
+    // The discovered menu flag is 0 in the main menu and 1 in-game.
+    // Fail closed if it cannot be read: never deliver while game state is uncertain.
+    uint8_t mainMenuFlag = 0;
+    uintptr_t mainMenuFlagAddress = 0;
+    if (!Player::TryReadMainMenuFlag(mainMenuFlag, mainMenuFlagAddress)) {
+        sendResult("menu_state_unavailable", -1);
+        return;
+    }
+    if (mainMenuFlag == 0) {
+        sendResult("blocked_mainmenu", -1);
+        return;
+    }
+    if (mainMenuFlag != 1) {
+        sendResult("menu_state_unavailable", -1);
+        return;
+    }
+
     uint8_t playerState = 0;
     uintptr_t stateAddress = 0;
     if (!Player::TryReadPlayerState(playerState, stateAddress)) {
@@ -696,7 +713,20 @@ void DeliverItem(uint64_t deliveryId, int32_t itemId, int32_t value) {
         return;
     }
 
-    // Recheck state immediately before modifying the game.
+    // Recheck both menu and Item Box state immediately before modifying the game.
+    if (!Player::TryReadMainMenuFlag(mainMenuFlag, mainMenuFlagAddress)) {
+        sendResult("menu_state_unavailable", -1);
+        return;
+    }
+    if (mainMenuFlag == 0) {
+        sendResult("blocked_mainmenu", -1);
+        return;
+    }
+    if (mainMenuFlag != 1) {
+        sendResult("menu_state_unavailable", -1);
+        return;
+    }
+
     if (!Player::TryReadPlayerState(playerState, stateAddress)) {
         sendResult("state_unavailable", -1);
         return;
