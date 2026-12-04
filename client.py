@@ -27,6 +27,10 @@ AP_SERVER_ADDRESS = ""
 AP_SLOT_NAME = ""
 AP_PASSWORD = ""
 
+# Keep the corrected RE1 item definitions beside client.py.
+ITEMS_JSON_PATH = Path(__file__).resolve().parent / "items.json"
+_item_definitions = None
+
 class State(Enum):
     DISCONNECTED = 1
     CONNECTING = 2
@@ -34,16 +38,46 @@ class State(Enum):
 
 class RE1RContext(CommonContext):
     tags = CommonContext.tags | {"DeathLink", "TextOnly"}
-    game = ""
+    game = None
     items_handling = 0b111
     want_slot_data = False
+
+    def __init__(self):
+        super().__init__()
+        self.game = "Resident Evil 1 Remake"
+        self.last_logged_item_count = 0
+        self.logged_session = None
+        self.slot_data = {}
+
+    def on_package(self, cmd, args):
+        if cmd == "Connected":
+            session = (self.server_seed_name, self.team, self.slot)
+
+            if session != self.logged_session:
+                self.last_logged_item_count = 0
+                self.logged_session = session
+
+            self.slot_data = args.get("slot_data", {})
+
+            print(f"Character: {self.slot_data.get('character', 'Unknown')}")
+            print(f"Difficulty: {self.slot_data.get('difficulty', 'Unknown')}")
+
+        elif cmd == "ReceivedItems":
+            new_items = self.items_received[self.last_logged_item_count:]
+
+            for item in new_items:
+                sender = self.player_names.get(item.player, f"Player {item.player}")
+                ProcessReceivedItem(item.item, source=f"Archipelago ({sender})")
+
+            self.last_logged_item_count = len(self.items_received)
+
 
     async def server_auth(self, password_requested=False):
         if password_requested and not self.password:
             await super().server_auth(password_requested)
 
         await self.get_username()
-        await self.send_connect(game="")
+        await self.send_connect(game=self.game)
 
     def on_deathlink(self, data):
         super().on_deathlink(data)
@@ -271,6 +305,17 @@ def ConsoleCommandLoop():
             # Known-good native test tuple previously confirmed in-game.
             EnqueueItem(0x44, 3)
 
+        elif action == "test-receive":
+            if len(parts) != 2:
+                print("Usage: test-receive <archipelago_item_id>")
+                continue
+            try:
+                ap_item_id = int(parts[1], 0)
+            except ValueError:
+                print("Archipelago item ID must be an integer (decimal or 0x-prefixed hex).")
+                continue
+            ProcessReceivedItem(ap_item_id, source="TEST")
+
         elif action == "queue-status":
             PrintQueueStatus()
 
@@ -284,7 +329,150 @@ def ConsoleCommandLoop():
             print("The old direct test command is disabled. Use 'queue-test' instead.")
 
         else:
-            print("Commands: queue-add <item_id> <value>, queue-test, queue-status, queue-retry")
+            print(
+                "Commands: queue-add <item_id> <value>, queue-test, "
+                "test-receive <ap_item_id>, queue-status, queue-retry"
+            )
+
+
+def ConvertAPItemID(ap_item_id: int) -> int:
+    """
+    Temporary conversion while APWorld ID generation is being clarified.
+
+    Current assumption: the received Archipelago ID is already the native
+    RE1 item ID. Change this function later if Dave's APWorld uses offsets
+    or another ID scheme.
+    """
+    return ap_item_id
+
+
+def LoadItemDefinitions():
+    """Load the RE1 items.json file once, from beside client.py."""
+    global _item_definitions
+
+    if _item_definitions is not None:
+        return _item_definitions
+
+    try:
+        with ITEMS_JSON_PATH.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+    except FileNotFoundError:
+        print(
+            f"Cannot process received items: {ITEMS_JSON_PATH.name} "
+            f"was not found beside client.py."
+        )
+        return None
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"Could not load {ITEMS_JSON_PATH.name}: {error}")
+        return None
+
+    if not isinstance(data, list):
+        print(f"Invalid {ITEMS_JSON_PATH.name}: expected a JSON list.")
+        return None
+
+    _item_definitions = data
+    print(f"Loaded {len(_item_definitions)} item definitions from {ITEMS_JSON_PATH.name}.")
+    return _item_definitions
+
+
+def FindItemDefinitionByNativeID(native_item_id: int):
+    """Find an ordinary RE1 item by its decimal in-game ID."""
+    definitions = LoadItemDefinitions()
+    if definitions is None:
+        return None
+
+    for item_data in definitions:
+        decimal_id = item_data.get("decimal")
+        if decimal_id is None:
+            continue
+
+        try:
+            if int(str(decimal_id), 10) == native_item_id:
+                return item_data
+        except (TypeError, ValueError):
+            print(
+                f"Skipping invalid decimal ID in items.json for "
+                f"{item_data.get('name', 'unnamed item')}."
+            )
+
+    return None
+
+
+def FindSpecialItemByAPID(ap_item_id: int):
+    """
+    Find entries without a native decimal ID, such as Victory.
+    These are recognized but must not be sent to the native Item Box.
+    """
+    definitions = LoadItemDefinitions()
+    if definitions is None:
+        return None
+
+    for item_data in definitions:
+        if item_data.get("decimal") is not None:
+            continue
+
+        try:
+            if int(item_data.get("id")) == ap_item_id:
+                return item_data
+        except (TypeError, ValueError):
+            continue
+
+    return None
+
+
+def ProcessReceivedItem(ap_item_id: int, source: str = "Archipelago"):
+    """
+    Shared item-processing path for real ReceivedItems packets and
+    the test-receive console command.
+    """
+    try:
+        ap_item_id = int(ap_item_id)
+    except (TypeError, ValueError):
+        print(f"Ignoring invalid received item ID: {ap_item_id!r}")
+        return
+
+    native_item_id = ConvertAPItemID(ap_item_id)
+    item_data = FindItemDefinitionByNativeID(native_item_id)
+
+    if item_data is None:
+        special_item = FindSpecialItemByAPID(ap_item_id)
+        if special_item is not None:
+            print(
+                f"[{source}] Received special item '{special_item.get('name', 'Unknown')}' "
+                f"(AP ID: {ap_item_id}); it has no native RE1 item ID and will not "
+                "be sent to the Item Box."
+            )
+            return
+
+        print(
+            f"[{source}] Unknown item ID {ap_item_id} "
+            f"(converted native ID: {native_item_id}); not queued."
+        )
+        return
+
+    try:
+        quantity = int(item_data["count"])
+    except (KeyError, TypeError, ValueError):
+        print(
+            f"[{source}] Item '{item_data.get('name', 'Unknown')}' has no valid "
+            "count in items.json; not queued."
+        )
+        return
+
+    if native_item_id <= 0 or quantity <= 0:
+        print(
+            f"[{source}] Invalid native item data for "
+            f"'{item_data.get('name', 'Unknown')}': "
+            f"item_id={native_item_id}, count={quantity}; not queued."
+        )
+        return
+
+    print(
+        f"[{source}] Received '{item_data.get('name', 'Unknown')}' "
+        f"(AP ID: {ap_item_id} -> native ID: {native_item_id}, "
+        f"quantity: {quantity})."
+    )
+    EnqueueItem(native_item_id, quantity)
 
 
 def EnqueueItem(item_id: int, value: int):
