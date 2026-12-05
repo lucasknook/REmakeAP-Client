@@ -332,14 +332,7 @@ def ConsoleCommandLoop():
 
 
 def ConvertAPItemID(ap_item_id: int) -> int:
-    """
-    Temporary conversion while APWorld ID generation is being clarified.
-
-    Current assumption: the received Archipelago ID is already the native
-    RE1 item ID. Change this function later if Dave's APWorld uses offsets
-    or another ID scheme.
-    """
-    return ap_item_id
+    return ap_item_id % 1000
 
 
 def LoadItemDefinitions():
