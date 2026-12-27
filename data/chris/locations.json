@@ -1,0 +1,2068 @@
+[
+    {
+        "name": "AT - Boxes in Corner",
+        "region": "Attic",
+        "original_item": "Mask Without Nose",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 17
+    },
+    {
+        "name": "MH - Main Hall Floor",
+        "region": "Main Hall",
+        "original_item": "Handgun",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object",
+            "Key For Power Area",
+            "Jewelry Box - Stone Ring",
+            "Metal Object",
+            "Last Book Volume 1",
+            "Last Book Volume 2",
+            "Wooden Emblem",
+            "Gold Emblem",
+            "Book of Curses",
+            "Armor Key",
+            "Shield Key",
+            "Helmet Key",
+            "Key for Room 001",
+            "Key for Room 003",
+            "Green Herb",
+            "Ink Ribbon",
+            "Shotgun Shells",
+            "First Aid Spray",
+            "Red Herb",
+            "Blue Herb",
+            "Red Gemstone",
+            "Blue Gemstone",
+            "Yellow Gemstone",
+            "Handgun Magazine",
+            "Flash Grenade",
+            "Old Key",
+            "MO Disk 1",
+            "MO Disk 2",
+            "MO Disk 3",
+            "Musical Score - Book",
+            "Dagger",
+            "Mask Without Mouth",
+            "Mask Without Eyes",
+            "Mask Without Nose",
+            "Mask Without All",
+            "Battery",
+            "Dog Whistle",
+            "Square Crank",
+            "Hexagon Crank",
+            "Cylinder",
+            "Control Room Key",
+            "Red Book",
+            "Gallery Key",
+            "Broken Flamethrower",
+            "Golden Arrow",
+            "Fuel Supply Capsule - Empty",
+            "Fuel Supply Capsule - Filled And Open",
+            "Fuel Supply Capsule - Filled And Closed",
+            "Jewelry Box - Emblem Key",
+            "Shaft",
+            "Insecticide",
+            "Herbicide",
+            "Wooden Mount",
+            "Musical Score - Sheet",
+            "Fishhook",
+            "Moon Crest",
+            "Wind Crest",
+            "Star Crest",
+            "Sun Crest",
+            "Bee Specimen",
+            "X-ray of CLARK",
+            "X-ray of GAIL",
+            "Dog Collar",
+            "Lure Of A Bee",
+            "Fuel Canteen",
+            "Slide Filter",
+            "First Aid Box - Green Herb",
+            "First Aid Box - First Aid Spray",
+            "First Aid Box - Mixed Herbs (G+G)",
+            "First Aid Box - Mixed Herbs (G+B)",
+            "Self-Defense Gun",
+            "Survival Knife",
+            "Magnum Rounds"
+        ],
+        "game_flag": 18
+    },
+    {
+        "name": "Shelves by Entrance",
+        "region": "Attic",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 20
+    },
+    {
+        "name": "MAT - Floor by Door 1",
+        "region": "Materials Room",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 27
+    },
+    {
+        "name": "MAT - Floor by Door 2",
+        "region": "Materials Room",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 28
+    },
+    {
+        "name": "MAT - Floor further from Door",
+        "region": "Materials Room",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 29
+    },
+    {
+        "name": "MAT - Shelf",
+        "region": "Materials Room",
+        "original_item": "Battery",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 30
+    },
+    {
+        "name": "NC - Cabinet near Western Entrance",
+        "region": "Northern Corridor",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "game_flag": 31
+    },
+    {
+        "name": "STR - On Cabinet by Hole",
+        "region": "Sliding Trap Room",
+        "original_item": "Dagger",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 33
+    },
+    {
+        "name": "SP - By Gravestone",
+        "region": "Secret Passage",
+        "original_item": "Last Book Volume 1",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 34
+    },
+    {
+        "name": "EC - Left Green in Alcove",
+        "region": "Elevator Corridor",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 35
+    },
+    {
+        "name": "Red in Alcove",
+        "region": "Elevator Corridor",
+        "original_item": "Red Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 36
+    },
+    {
+        "name": "EC - Right Green in Alcove",
+        "region": "Elevator Corridor",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 37
+    },
+    {
+        "name": "CC - Counter by Door",
+        "region": "'C' Corridor",
+        "original_item": "Wooden Mount",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 38
+    },
+    {
+        "name": "SSR - Gun Case",
+        "region": "Small Storeroom",
+        "original_item": "Broken Shotgun",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 64
+    },
+    {
+        "name": "SDR - Behind Bookcase",
+        "region": "Small Dining Room",
+        "original_item": "Musical Score - Sheet",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 65
+    },
+    {
+        "name": "SSR - Desk Drawer",
+        "region": "Small Storeroom",
+        "original_item": "Ink Ribbon",
+        "condition": {},
+        "game_flag": 67
+    },
+    {
+        "name": "EWS - Floor by Item Box",
+        "region": "East Wing Storeroom",
+        "original_item": "Fuel Canteen",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 68
+    },
+    {
+        "name": "42 - Fireplace in Plant Room",
+        "region": "Plant 42 Room",
+        "original_item": "Helmet Key",
+        "condition": {
+            "items": [
+                "Dog Collar",
+                "Armor Key"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 69
+    },
+    {
+        "name": "EWS - Small Table by Typewriter",
+        "region": "East Wing Storeroom",
+        "original_item": "Old Key",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 70
+    },
+    {
+        "name": "RMR - Bottle 1",
+        "region": "Residence Medical Room",
+        "original_item": "Empty Bottle",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "randomized": 0,
+        "game_flag": 72
+    },
+    {
+        "name": "RMR - Bottle 2",
+        "region": "Residence Medical Room",
+        "original_item": "Empty Bottle",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "randomized": 0,
+        "game_flag": 73
+    },
+    {
+        "name": "RMR - Bottle 3",
+        "region": "Residence Medical Room",
+        "original_item": "Empty Bottle",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "randomized": 0,
+        "game_flag": 74
+    },
+    {
+        "name": "RMR - Bottle 4",
+        "region": "Residence Medical Room",
+        "original_item": "Empty Bottle",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "randomized": 0,
+        "game_flag": 75
+    },
+    {
+        "name": "SSR - Cabinet Next to Entrance",
+        "region": "Small Storeroom",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 76
+    },
+    {
+        "name": "BR - Drained Bathtub",
+        "region": "Bathroom",
+        "original_item": "Old Key",
+        "condition": {
+            "items": [
+                "Book of Curses"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 77
+    },
+    {
+        "name": "GS - Shelf Near Top of Stairs",
+        "region": "Garden Shed",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 78
+    },
+    {
+        "name": "GS - Floor by Door",
+        "region": "Garden Shed",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 79
+    },
+    {
+        "name": "GS - Shelf Near Stairs",
+        "region": "Garden Shed",
+        "original_item": "First Aid Spray",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 80
+    },
+    {
+        "name": "AR - End of Blocked off Hallway",
+        "region": "Art Room",
+        "original_item": "Dagger",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 82
+    },
+    {
+        "name": "KIT - On Table",
+        "region": "Kitchen",
+        "original_item": "Dagger",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 83
+    },
+    {
+        "name": "MC - By Crimson Head",
+        "region": "Mirror Corridor",
+        "original_item": "Green Herb",
+        "condition": {
+            "items": []
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 84
+    },
+    {
+        "name": "SDR - On Table",
+        "region": "Small Dining Room",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 85
+    },
+    {
+        "name": "CP2 - Boxes by West Door",
+        "region": "Concrete Passage 2",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 86
+    },
+    {
+        "name": "CP2 - Floor by Fence",
+        "region": "Concrete Passage 2",
+        "original_item": "Dagger",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 87
+    },
+    {
+        "name": "EWS - Floor Resupply Three",
+        "region": "East Wing Storeroom",
+        "original_item": "Shotgun Shells",
+        "condition": {
+            "locations": [
+                "DP - Trap in Passage"
+            ],            
+            "items": [
+                "Dog Collar"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 89
+    },
+    {
+        "name": "EWS - Floor Resupply One",
+        "region": "East Wing Storeroom",
+        "original_item": "First Aid Spray",
+        "condition": {
+            "locations": [
+                "DP - Trap in Passage"
+            ],            
+            "items": [
+                "Dog Collar"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 90
+    },
+        {
+        "name": "EWS - Floor Resupply Two",
+        "region": "East Wing Storeroom",
+        "original_item": "Handgun Magazine",
+        "condition": {
+            "locations": [
+                "DP - Trap in Passage"
+            ],            
+            "items": [
+                "Dog Collar"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 92
+    },
+    {
+        "name": "AE - Floor by Dining Room Door",
+        "region": "Attic Entry",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 94
+    },
+    {
+        "name": "SL - Desk by Chessboard",
+        "region": "Small Library",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 95
+    },
+    {
+        "name": "CAB - Wood Plank",
+        "region": "Cabin",
+        "original_item": "Square Crank",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 96
+    },
+    {
+        "name": "SDR - Cabinet in Corner",
+        "region": "Small Dining Room",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 98
+    },
+    {
+        "name": "MC - By Mirror at End of Corridor",
+        "region": "Mirror Corridor",
+        "original_item": "Handgun Magazine",
+        "condition": {
+            "items": []
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 99
+    },
+    {
+        "name": "KIT - South West Corner Shelf Rack",
+        "region": "Kitchen",
+        "original_item": "Old Key",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 100
+    },
+    {
+        "name": "CP2 - Red Floor Herb",
+        "region": "Concrete Passage 2",
+        "original_item": "Red Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 101
+    },
+    {
+        "name": "CP2 - Blue Floor Herb",
+        "region": "Concrete Passage 2",
+        "original_item": "Blue Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 102
+    },
+    {
+        "name": "MC - In Statue",
+        "region": "Mirror Corridor",
+        "original_item": "Golden Arrow",
+        "condition": {
+            "items": []
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 105
+    },
+    {
+        "name": "CRY - On Pedestal",
+        "region": "Crypt",
+        "original_item": "Book of Curses",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 106
+    },
+    {
+        "name": "CRY - In Coffin",
+        "region": "Crypt",
+        "original_item": "Stone and Metal Object",
+        "condition": {
+            "items": [
+                "Mask Without Nose",
+                "Mask Without Eyes",
+                "Mask Without Mouth",
+                "Jewelry Box - Mask Without All"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 107
+    },
+    {
+        "name": "SHA - Left Gravestone",
+        "region": "Small Headstone Area",
+        "original_item": "Magnum",
+        "condition": {
+            "items": [
+                "Sun Crest",
+                "Moon Crest",
+                "Star Crest"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 109
+    },
+    {
+        "name": "SHA - Right Crest",
+        "region": "Small Headstone Area",
+        "original_item": "Star Crest",
+        "condition": {
+            "items": [
+                "Wind Crest"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 110
+    },
+    {
+        "name": "SHA - Middle Crest",
+        "region": "Small Headstone Area",
+        "original_item": "Moon Crest",
+        "condition": {
+            "items": [
+                "Wind Crest"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 111
+    },
+    {
+        "name": "SHA - Left Crest",
+        "region": "Small Headstone Area",
+        "original_item": "Sun Crest",
+        "condition": {
+            "items": [
+                "Wind Crest"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 112
+    },
+    {
+        "name": "PMA - Fuelling Device",
+        "region": "Power Maze A",
+        "original_item": "Fuel Supply Capsule - Empty",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 114
+    },
+    {
+        "name": "MA - End of Passageway",
+        "region": "Mining Area",
+        "original_item": "Green Herb",
+        "condition": {
+            "items": [
+                "Hexagon Crank"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 116
+    },
+    {
+        "name": "VDR - Table by Entrance",
+        "region": "Visual Data Room",
+        "original_item": "First Aid Spray",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 117
+    },
+    {
+        "name": "OR - Shelf by Fan",
+        "region": "'O' Room",
+        "original_item": "Dagger",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 118
+    },
+    {
+        "name": "GS - Floor Resupply One",
+        "region": "Garden Shed",
+        "original_item": "Flash Grenade",
+        "condition": {
+            "locations": [
+                "42 - Fireplace in Plant Room"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 119
+    },
+    {
+        "name": "GS - Floor Resupply Three",
+        "region": "Garden Shed",
+        "original_item": "Shotgun Shells",
+        "condition": {
+            "locations": [
+                "42 - Fireplace in Plant Room"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 120
+    },
+    {
+        "name": "GS - Floor Resupply Two",
+        "region": "Garden Shed",
+        "original_item": "First Aid Spray",
+        "condition": {
+            "locations": [
+                "42 - Fireplace in Plant Room"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 121
+    },
+    {
+        "name": "SL - South Entrance Desk",
+        "region": "Small Library",
+        "original_item": "Dog Whistle",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 124
+    },
+    {
+        "name": "MA - By Typewriter",
+        "region": "Mining Area",
+        "original_item": "Ink Ribbon",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 125
+    },
+    {
+        "name": "PCC - Floor by Entrance",
+        "region": "Pass Code Corridor",
+        "original_item": "First Aid Box - Mixed Herbs (G+G)",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 127
+    },
+    {
+        "name": "DR - Destroyed Statue",
+        "region": "Dining Room",
+        "original_item": "Blue Gemstone",
+        "condition": {},
+        "game_flag": 130
+    },
+    {
+        "name": "DR - Behind Clock",
+        "region": "Dining Room",
+        "original_item": "Shield Key",
+        "condition": {
+            "items": [
+                "Gold Emblem"
+            ]
+        },
+        "game_flag": 131
+    },
+    {
+        "name": "DR - Above Fireplace",
+        "region": "Dining Room",
+        "original_item": "Wooden Emblem",
+        "forbid_item": [],
+        "randomized": 0,
+        "game_flag": 132
+    },
+    {
+        "name": "Bar - Bookshelf Behind Cabinet",
+        "region": "Bar",
+        "original_item": "Musical Score - Book",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 133
+    },
+    {
+        "name": "Bar - Hidden Hallway",
+        "region": "Bar",
+        "original_item": "Gold Emblem",
+        "condition": {
+            "items": [
+                "Wooden Emblem",
+                "Musical Score - Sheet",
+                "Musical Score - Book"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "Gold Emblem",
+        "game_flag": 135
+    },
+    {
+        "name": "OB - Wheelbarrow",
+        "region": "Outside Boiler",
+        "original_item": "Herbicide",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 136
+    },
+    {
+        "name": "CS - West Wall Bookcase 2",
+        "region": "Courtyard Study",
+        "original_item": "Metal Object",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 137
+    },
+    {
+        "name": "FTR - Secret behind Display",
+        "region": "Fish Tank Room",
+        "original_item": "Wind Crest",
+        "condition": {
+            "items": [
+                "Lure Of A Bee",
+                "Bee Specimen",
+                "Fishhook"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 138
+    },
+    {
+        "name": "FTR - Insect Display",
+        "region": "Fish Tank Room",
+        "original_item": "Lure Of A Bee",
+        "condition": {},
+        "forbid_item": [],
+        "randomized": 0,
+        "game_flag": 139
+    },
+    {
+        "name": "FTR - Lure Display",
+        "region": "Fish Tank Room",
+        "original_item": "Bee Specimen",
+        "condition": {},
+        "forbid_item": [],
+        "randomized": 0,
+        "game_flag": 140
+    },
+    {
+        "name": "FTR - Hook Display",
+        "region": "Fish Tank Room",
+        "original_item": "Fishhook",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 141
+    },
+    {
+        "name": "TR - Bull Mount",
+        "region": "Trophy Room",
+        "original_item": "Yellow Gemstone",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 142
+    },
+    {
+        "name": "TR - Deer Mount",
+        "region": "Trophy Room",
+        "original_item": "Red Gemstone",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 143
+    },
+    {
+        "name": "BP1 - Panel by Entrance",
+        "region": "Boulder Passage 1",
+        "original_item": "Flamethrower",
+        "condition": {},
+        "forbid_item": [],
+        "randomized": 0,
+        "game_flag": 144
+    },
+    {
+        "name": "OPR - Shelves by Body Bags 2",
+        "region": "Operating Room",
+        "original_item": "First Aid Box - Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 162
+    },
+    {
+        "name": "STP - Left Herb by Map",
+        "region": "Straight Passage",
+        "original_item": "Blue Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 163
+    },
+    {
+        "name": "STP - Right Herb by Map",
+        "region": "Straight Passage",
+        "original_item": "Blue Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 164
+    },
+    {
+        "name": "ZZP - By Gate",
+        "region": "Zigzag Path",
+        "original_item": "Red Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 166
+    },
+    {
+        "name": "DR2 - By Door to Mirror Corridor",
+        "region": "Dining Room 2F",
+        "original_item": "Dagger",
+        "condition": {
+            "items": []
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 167
+    },
+    {
+        "name": "BP1 - Shelf Past Boulder",
+        "region": "Boulder Passage 1",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 168
+    },
+    {
+        "name": "BP2 - Shelf Past 2nd Boulder",
+        "region": "Boulder Passage 2",
+        "original_item": "First Aid Box - First Aid Spray",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 169
+    },
+    {
+        "name": "OPR - Shelves by Body Bags 1",
+        "region": "Operating Room",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 171
+    },
+    {
+        "name": "OPR - Floor in Corner",
+        "region": "Operating Room",
+        "original_item": "Magnum Rounds",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 172
+    },
+    {
+        "name": "XRB - In Sink",
+        "region": "X-ray Room B",
+        "original_item": "Magnum Rounds",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 174
+    },
+    {
+        "name": "PMB - North West Corner Floor",
+        "region": "Power Maze B",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 175
+    },
+    {
+        "name": "DR - Dining Table",
+        "region": "Dining Room",
+        "original_item": "Ink Ribbon",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 177
+    },
+    {
+        "name": "OB - Right Herb by Wheelbarrow",
+        "region": "Outside Boiler",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 179
+    },
+    {
+        "name": "OB - Left Herb by Wheelbarrow",
+        "region": "Outside Boiler",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 180
+    },
+    {
+        "name": "OB - By Wheelbarrow",
+        "region": "Outside Boiler",
+        "original_item": "Red Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 181
+    },
+    {
+        "name": "CS - Desk Drawer",
+        "region": "Courtyard Study",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 184
+    },
+    {
+        "name": "CS - West Wall Bookcase 1",
+        "region": "Courtyard Study",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 185
+    },
+    {
+        "name": "BED - Chair by Desk",
+        "region": "Bedroom",
+        "original_item": "First Aid Box - First Aid Spray",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 186
+    },
+    {
+        "name": "BED - Dresser",
+        "region": "Bedroom",
+        "original_item": "Ink Ribbon",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 187
+    },
+    {
+        "name": "BED - Corner of Room",
+        "region": "Bedroom",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 188
+    },
+    {
+        "name": "BED - Dark Chest Opposite Foot of Bed",
+        "region": "Bedroom",
+        "original_item": "Old Key",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 189
+    },
+    {
+        "name": "TR - North West Cabinet",
+        "region": "Trophy Room",
+        "original_item": "Dagger",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 190
+    },
+    {
+        "name": "TR - Below Deer Mount",
+        "region": "Trophy Room",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 191
+    },
+    {
+        "name": "LC - Under 2nd Cabinet",
+        "region": "'L' Corridor",
+        "original_item": "Handgun Magazine",
+        "condition": {
+            "items": [
+                "Book of Curses"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 192
+    },
+    {
+        "name": "LC - Under 1st Cabinet",
+        "region": "'L' Corridor",
+        "original_item": "Dagger",
+        "condition": {
+            "items": [
+                "Book of Curses"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 193
+    },
+    {
+        "name": "GH - Against Wall 1",
+        "region": "Greenhouse",
+        "original_item": "Green Herb",
+        "condition": {
+            "items": [
+                "Herbicide"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "Green Herb",
+        "game_flag": 194
+    },
+    {
+        "name": "GH - Against Wall 2",
+        "region": "Greenhouse",
+        "original_item": "Green Herb",
+        "condition": {
+            "items": [
+                "Herbicide"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "Green Herb",
+        "game_flag": 195
+    },
+    {
+        "name": "GH - Against Wall 3",
+        "region": "Greenhouse",
+        "original_item": "Green Herb",
+        "condition": {
+            "items": [
+                "Herbicide"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "Green Herb",
+        "game_flag": 196
+    },
+    {
+        "name": "GH - Against Wall 4",
+        "region": "Greenhouse",
+        "original_item": "Green Herb",
+        "condition": {
+            "items": [
+                "Herbicide"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "Green Herb",
+        "game_flag": 197
+    },
+    {
+        "name": "GH - Against Wall 5",
+        "region": "Greenhouse",
+        "original_item": "Green Herb",
+        "condition": {
+            "items": [
+                "Herbicide"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "Green Herb",
+        "game_flag": 198
+    },
+    {
+        "name": "GH - Past Fountain Roots",
+        "region": "Greenhouse",
+        "original_item": "Mask Without Eyes",
+        "condition": {
+            "items": [
+                "Herbicide"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 199
+    },
+    {
+        "name": "MR - Floor by Southern Wall",
+        "region": "Mirror Room",
+        "original_item": "Dagger",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 200
+    },
+    {
+        "name": "LAR - Desk Drawer",
+        "region": "Large Art Room",
+        "original_item": "Ink Ribbon",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 201
+    },
+    {
+        "name": "MR - Floor by Mirror",
+        "region": "Mirror Room",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 202
+    },
+    {
+        "name": "MR - Cabinet",
+        "region": "Mirror Room",
+        "original_item": "Jewelry Box - Emblem Key",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 206
+    },
+    {
+        "name": "LR - Gun Rest",
+        "region": "Living Room",
+        "original_item": "Shotgun",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 207,
+        "randomized": 0
+    },
+    {
+        "name": "LR - Far end of Table",
+        "region": "Living Room",
+        "original_item": "Dagger",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 209
+    },
+    {
+        "name": "LR - Near End of Table",
+        "region": "Living Room",
+        "original_item": "Ink Ribbon",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 211
+    },
+    {
+        "name": "OUTB - Dog",
+        "region": "Outside Balcony",
+        "original_item": "Dog Collar",
+        "condition": {
+            "items": [
+                "Dog Whistle"
+            ]
+        },
+        "forbid_item": [],
+        "randomized": 0,
+        "game_flag": 215
+    },
+    {
+        "name": "PR - Left Herb by Pillar",
+        "region": "Pillar Room",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 217
+    },
+    {
+        "name": "PR - Right Herb by Pillar",
+        "region": "Pillar Room",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 218
+    },
+    {
+        "name": "CP1 - Dead End",
+        "region": "Concrete Passage 1",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 220
+    },
+    {
+        "name": "Enrico",
+        "region": "Enrico Room",
+        "original_item": "Hexagon Crank",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 224
+    },
+    {
+        "name": "ENTC - Left Herb by Entrance",
+        "region": "Entry Corridor",
+        "original_item": "Blue Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 225
+    },
+    {
+        "name": "ENTC - Middle Herb by Entrance",
+        "region": "Entry Corridor",
+        "original_item": "Blue Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 226
+    },
+    {
+        "name": "ENTC - Right Herb by Entrance",
+        "region": "Entry Corridor",
+        "original_item": "Blue Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 227
+    },
+    {
+        "name": "RSR - On Bookshelf",
+        "region": "Residence Storeroom",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 228
+    },
+    {
+        "name": "RSR - By Typewriter",
+        "region": "Residence Storeroom",
+        "original_item": "Ink Ribbon",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 229
+    },
+    {
+        "name": "Floor near Entrance",
+        "region": "Rec Room",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 231
+    },
+    {
+        "name": "REC - Floor next to Wine",
+        "region": "Rec Room",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 232
+    },
+    {
+        "name": "REC - Bar Downstairs 2",
+        "region": "Rec Room",
+        "original_item": "First Aid Box - Mixed Herbs (G+B)",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 233
+    },
+    {
+        "name": "REC - Round Table near Bar",
+        "region": "Rec Room",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 234
+    },
+    {
+        "name": "REC - Bar Downstairs 1",
+        "region": "Rec Room",
+        "original_item": "Red Book",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 235
+    },
+    {
+        "name": "MOR - Desk in Corner",
+        "region": "Morgue",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 236
+    },
+    {
+        "name": "LL - Floor by Table",
+        "region": "Laboratory Lounge",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 237
+    },
+    {
+        "name": "LL - Next to Typewriter 1",
+        "region": "Laboratory Lounge",
+        "original_item": "Ink Ribbon",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 239
+    },
+    {
+        "name": "LL - Next to Typewriter 2",
+        "region": "Laboratory Lounge",
+        "original_item": "First Aid Spray",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 240
+    },
+    {
+        "name": "XRB - Desk by X-ray",
+        "region": "X-ray Room B",
+        "original_item": "Slide Filter",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 247
+    },
+    {
+        "name": "CON - Floor near Pressure Regulator",
+        "region": "Control Room",
+        "original_item": "First Aid Box - Mixed Herbs (G+G)",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 249
+    },
+    {
+        "name": "MOR - North East Corner Shelf",
+        "region": "Morgue",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 251
+    },
+    {
+        "name": "001 - Desk by Bookcase",
+        "region": "Room 001",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 256
+    },
+    {
+        "name": "IBR - Floor by Item Box",
+        "region": "Item Box Room",
+        "original_item": "Ink Ribbon",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 258
+    },
+    {
+        "name": "WUP - Green Herb on Floor",
+        "region": "Winding Underground Passage",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 259
+    },
+    {
+        "name": "WUP - Red Herb on Floor",
+        "region": "Winding Underground Passage",
+        "original_item": "Red Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 260
+    },
+    {
+        "name": "ARWT - Floor Halfway in Room",
+        "region": "Aqua Ring Water Tank",
+        "original_item": "Assault Shotgun",
+        "condition": {},
+        "forbid_item": [],
+        "randomized": 0,
+        "game_flag": 281
+    },
+    {
+        "name": "TSR - Right Side",
+        "region": "Tiger Statue Room",
+        "original_item": "Shotgun Shells",
+        "condition": {
+            "items": [
+                "Blue Gemstone"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 321
+    },
+    {
+        "name": "AR - Armor Puzzle",
+        "region": "Armor Room",
+        "original_item": "Jewelry Box - Mask Without All",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 322
+    },
+    {
+        "name": "LG - On Ground Outside",
+        "region": "Large Gallery",
+        "original_item": "Mask Without Mouth",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 323
+    },
+    {
+        "name": "LIB - By Window (Left)",
+        "region": "Library",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 324
+    },
+    {
+        "name": "HLP - By Elevator",
+        "region": "Heliport",
+        "original_item": "Signal Rockets",
+        "condition": {},
+        "locval": null,
+        "forbid_item": [],
+        "game_flag": 325
+    },
+    {
+        "name": "OP - Left Herb at end of Patio",
+        "region": "Outside Patio",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 326
+    },
+    {
+        "name": "OP - Right Herb at end of Patio",
+        "region": "Outside Patio",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 327
+    },
+    {
+        "name": "OP - Bench",
+        "region": "Outside Patio",
+        "original_item": "Dagger",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 328
+    },
+    {
+        "name": "LIB - By Window (Right)",
+        "region": "Library",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 329
+    },
+    {
+        "name": "RB - On Bed",
+        "region": "Researcher's Bedroom",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 330
+    },
+    {
+        "name": "RR - Floor by Window and Door",
+        "region": "Resting Room",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 331
+    },
+    {
+        "name": "GR - By Elevator",
+        "region": "Generator Room",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 332
+    },
+    {
+        "name": "001 - Desk by Hanged Man",
+        "region": "Room 001",
+        "original_item": "Self-Defense Gun",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 339
+    },
+    {
+        "name": "001B - Shelf by Toilet",
+        "region": "Room 001 Bathroom",
+        "original_item": "Control Room Key",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 340
+    },
+    {
+        "name": "DP - Trap in Passage",
+        "region": "Death Passage",
+        "original_item": "Armor Key",
+        "condition": {
+            "items": [
+                "Dog Collar"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "Armor Key",
+        "game_flag": 341
+    },
+    {
+        "name": "RB - Floor Inside Wardrobe",
+        "region": "Researcher's Bedroom",
+        "original_item": "Old Key",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 342
+    },
+    {
+        "name": "GR - Power to Elevator",
+        "region": "Generator Room",
+        "original_item": "Shaft",
+        "condition": {},
+        "forbid_item": [],
+        "randomized": 0,
+        "game_flag": 343
+    },
+    {
+        "name": "TSR - Left Side",
+        "region": "Tiger Statue Room",
+        "original_item": "MO Disk 1",
+        "condition": {
+            "items": [
+                "Yellow Gemstone"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 345
+    },
+    {
+        "name": "MG - Green Herb by Fountain",
+        "region": "Main Garden",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 346
+    },
+    {
+        "name": "MG - Blue Herb by Fountain",
+        "region": "Main Garden",
+        "original_item": "Blue Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 348
+    },
+    {
+        "name": "WWOS - By Bird Cage",
+        "region": "West Wing Outer Stairway",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 349
+    },
+    {
+        "name": "WWOS - Left Herb by Chairs",
+        "region": "West Wing Outer Stairway",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 350
+    },
+    {
+        "name": "WWOS - Right Herb by Chairs",
+        "region": "West Wing Outer Stairway",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "game_flag": 351
+    },
+    {
+        "name": "GAL - Stung Corpse",
+        "region": "Gallery",
+        "original_item": "Insecticide",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "Insecticide",
+        "game_flag": 354
+    },
+    {
+        "name": "GAL - Desk Under Hive",
+        "region": "Gallery",
+        "original_item": "Key for Room 003",
+        "condition": {
+            "items": [
+                "Insecticide"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 355
+    },
+    {
+        "name": "ARS - Floor by Junk",
+        "region": "Aqua Room Storage",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 358
+    },
+    {
+        "name": "DEER - By Entrance Across from Mount",
+        "region": "Deer Room",
+        "original_item": "Red Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 361
+    },
+    {
+        "name": "LIB - Glass Case",
+        "region": "Library",
+        "original_item": "Last Book Volume 2",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 364
+    },
+    {
+        "name": "GCR - Garbage Compactor",
+        "region": "Garbage Compactor Room",
+        "original_item": "Broken Flamethrower",
+        "condition": {},
+        "forbid_item": [],
+        "randomized": 0,
+        "game_flag": 365
+    },
+    {
+        "name": "002B - Drained Bathtub",
+        "region": "Room 002 Bathroom",
+        "original_item": "Key for Room 001",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 366
+    },
+    {
+        "name": "HLP - Rocket Launcher",
+        "region": "Heliport",
+        "original_item": "Rocket Launcher",
+        "condition": {},
+        "locval": null,
+        "forbid_item": [],
+        "game_flag": 368
+    },
+    {
+        "name": "GR - By Door to Enrico Room",
+        "region": "Generator Room",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 373
+    },
+    {
+        "name": "USTR - Pile of Boxes opposite Cargo Transporter 2",
+        "region": "Underground Storage Room",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 375
+    },
+    {
+        "name": "USTR - Pile of Boxes opposite Cargo Transporter 1",
+        "region": "Underground Storage Room",
+        "original_item": "Magnum Rounds",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 376
+    },
+    {
+        "name": "USTR - Pile of Boxes opposite Cargo Transporter 3",
+        "region": "Underground Storage Room",
+        "original_item": "Flash Grenade",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 377
+    },
+    {
+        "name": "GAL - Double Doors",
+        "region": "Gallery",
+        "original_item": "Red Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 379
+    },
+    {
+        "name": "GAL - Table in Middle",
+        "region": "Gallery",
+        "original_item": "Handgun Magazine",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 381
+    },
+    {
+        "name": "ARWT - Key Rack in Water",
+        "region": "Aqua Ring Water Tank",
+        "original_item": "Gallery Key",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 384
+    },
+    {
+        "name": "LS - On Gurney",
+        "region": "Laboratory Stairway",
+        "original_item": "MO Disk 2",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 385
+    },
+    {
+        "name": "XRA - Bench by South Wall",
+        "region": "X-ray Room A",
+        "original_item": "X-ray of GAIL",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 386
+    },
+    {
+        "name": "SR - Barrel",
+        "region": "Spider Room",
+        "original_item": "Survival Knife",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 387
+    },
+    {
+        "name": "LIS - Lisa's Desk",
+        "region": "Lisa's Room",
+        "original_item": "Jewelry Box - Stone Ring",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 388
+    },
+    {
+        "name": "AREN - Floor at end of Hall",
+        "region": "Aqua Ring Entry",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 389
+    },
+    {
+        "name": "ARX - Barrel by Ladder",
+        "region": "Aqua Ring Exit",
+        "original_item": "Magnum Rounds",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 390
+    },
+    {
+        "name": "USR - Statue Puzzle",
+        "region": "Underground Statue Room",
+        "original_item": "Cylinder",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 391
+    },
+    {
+        "name": "LS - Left by Railing",
+        "region": "Laboratory Stairway",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 395
+    },
+    {
+        "name": "LS - Right by Railing",
+        "region": "Laboratory Stairway",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 396
+    },
+    {
+        "name": "VDR - Secret Editing Room",
+        "region": "Visual Data Room",
+        "original_item": "Key For Power Area",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 400
+    },
+    {
+        "name": "LIS - Offshoot Near Ladder 2",
+        "region": "Lisa's Room",
+        "original_item": "Green Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 402
+    },
+    {
+        "name": "LIS - Offshoot Near Ladder",
+        "region": "Lisa's Room",
+        "original_item": "Blue Herb",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 403
+    },
+    {
+        "name": "VDR - Shelf near Entrance",
+        "region": "Visual Data Room",
+        "original_item": "MO Disk 3",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 406
+    },
+    {
+        "name": "XRA - Box by Lightswitch",
+        "region": "X-ray Room A",
+        "original_item": "X-ray of CLARK",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 407
+    },
+    {
+        "name": "VDR - Cupboard in Corner",
+        "region": "Visual Data Room",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [
+            "Stone and Metal Object"
+        ],
+        "force_item": "",
+        "game_flag": 408
+    },
+    {
+        "name": "CELL - Floor by Bed",
+        "region": "Cell",
+        "original_item": "Shotgun Shells",
+        "condition": {},
+        "forbid_item": [],
+        "force_item": "Shotgun Shells",
+        "game_flag": 411
+    },
+    {
+        "name": "GY - End of Graveyard",
+        "region": "Graveyard",
+        "original_item": "Shotgun Shells",
+        "condition": {
+            "items": []
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 462
+    },
+    {
+        "name": "CRY - Beside Fallen Coffin",
+        "region": "Crypt",
+        "original_item": "Shotgun Shells",
+        "condition": {
+            "items": [
+                "Jewelry Box - Mask Without All",
+                "Mask Without Eyes",
+                "Mask Without Mouth",
+                "Mask Without Nose"
+            ]
+        },
+        "forbid_item": [],
+        "force_item": "",
+        "game_flag": 463
+    },
+    {
+        "name": "Victory",
+        "region": "Heliport",
+        "condition": {
+            "items": [
+                "Stone and Metal Object",
+                "Key For Power Area",
+                "Jewelry Box - Stone Ring",
+                "Metal Object",
+                "Last Book Volume 1",
+                "Last Book Volume 2",
+                "Jewelry Box - Emblem Key",
+                "Wooden Emblem",
+                "Gold Emblem",
+                "Book of Curses",
+                "Armor Key",
+                "Shield Key",
+                "Helmet Key",
+                "Key for Room 001",
+                "Key for Room 003"
+            ]
+        },
+        "victory": true,
+        "id": 512
+    }
+]
