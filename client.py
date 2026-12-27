@@ -22,11 +22,6 @@ DLL_HOST = "127.0.0.1"
 DLL_PORT = 52451
 DLL_RECONNECT_DELAY_SECONDS = 1.0
 
-# Archipelago room settings. Set AP_SERVER_ADDRESS to an empty string to disable Archipelago.
-AP_SERVER_ADDRESS = "localhost"
-AP_SLOT_NAME = "wesker_RE1"
-AP_PASSWORD = ""
-
 # APWorld data is copied into the client repository under data/.
 DATA_DIR = Path(__file__).resolve().parent / "data"
 ITEMS_JSON_PATH = DATA_DIR / "items.json"
@@ -161,6 +156,20 @@ class RE1RContext(CommonContext):
         super().on_deathlink(data)
         ForwardIncomingDeathLink(data)
 
+    def make_gui(self):
+        """Use Archipelago's standard Kivy manager with the RE1R window title."""
+        from kvui import GameManager
+
+        class RE1RGameManager(GameManager):
+            base_title = TITLE
+
+            def on_stop(self):
+                # Closing the Kivy window should also release ArchipelagoMain.
+                self.ctx.exit_event.set()
+                return super().on_stop()
+
+        return RE1RGameManager
+
 
 ap_context = None
 ap_loop = None
@@ -173,35 +182,26 @@ observed_location_flags_lock = threading.Lock()
 # eventType="locationFlagsChanged", args={"flags": [game_flag, ...]}
 
 
-async def ArchipelagoMain(address, username, password):
+async def ArchipelagoMain():
+    """Run the AP context and GUI; the user controls connection from the GUI."""
     global ap_context, ap_loop
 
     ap_loop = asyncio.get_running_loop()
 
     context = RE1RContext()
-    context.username = username
-    context.password = password or None
-
+    # Leave username and password unset. The standard GUI prompts for the slot
+    # name during connection and requests a room password when the server needs it.
     ap_context = context
 
-    print(f"Connecting to Archipelago at {address}...")
-
-    await context.connect(address)
-    context.run_cli()
+    # The GUI provides Archipelago's connection controls and command input.
+    # Networking and Kivy share this event loop; no startup connection is made.
+    context.run_gui()
+    print("Archipelago is ready. Connect using the server bar in the GUI.")
 
     try:
         await context.exit_event.wait()
     finally:
         await context.shutdown()
-
-
-def RunArchipelago(address, username, password):
-    try:
-        asyncio.run(
-            ArchipelagoMain(address, username, password)
-        )
-    except Exception as error:
-        print(f"Archipelago connection error: {error}")
 
 state = State.DISCONNECTED
 dll_bridge = None
@@ -299,24 +299,21 @@ def main():
     global dll_bridge
 
     print("=== RE1R Archipelago Client ===")
+
+    # Keep the existing DLL bridge and item worker off the GUI/AP event loop.
     threading.Thread(target=ConsoleCommandLoop, daemon=True).start()
     threading.Thread(target=ItemDeliveryWorker, daemon=True).start()
-    if AP_SERVER_ADDRESS and AP_SLOT_NAME:
-        ap_thread = threading.Thread(
-            target=RunArchipelago,
-            args=(AP_SERVER_ADDRESS, AP_SLOT_NAME, AP_PASSWORD),
-            daemon=True
-        )
-        ap_thread.start()
-        print("Archipelago connection started.")
-    else:
-        print("Archipelago disabled: configure AP_SERVER_ADDRESS and AP_SLOT_NAME to enable it.")
 
     dll_bridge = DLLBridge(DLL_HOST, DLL_PORT, DLL_RECONNECT_DELAY_SECONDS)
+    dll_thread = threading.Thread(target=dll_bridge.run_forever, daemon=True)
+    dll_thread.start()
+
     try:
-        dll_bridge.run_forever()
+        asyncio.run(ArchipelagoMain())
     except KeyboardInterrupt:
         print("Stopping RE1R client...")
+    except Exception as error:
+        print(f"Archipelago client error: {error}")
     finally:
         dll_bridge.stop()
         print("DLL bridge stopped.")
