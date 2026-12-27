@@ -820,8 +820,12 @@ def HandleItemDeliveryResult(args):
 
     if delivered:
         suffix = " (duplicate acknowledgement; not inserted twice)" if duplicate else ""
+        if slot_index < 0:
+            destination = "the player's subweapon counter"
+        else:
+            destination = f"Item Box slot {slot_index}"
         print(
-            f"Delivery #{delivery_id} confirmed in Item Box slot {slot_index}{suffix}. "
+            f"Delivery #{delivery_id} confirmed in {destination}{suffix}. "
             f"{QueueLength()} item(s) remain."
         )
     else:

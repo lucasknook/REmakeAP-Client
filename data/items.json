@@ -859,7 +859,7 @@
         "progression": 0
     },
     {
-        "type": "Gating",
+        "type": "Subweapon",
         "name": "Battery Pack",
         "decimal": "121",
         "count": 1,
