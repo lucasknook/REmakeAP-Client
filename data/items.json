@@ -4,14 +4,14 @@
         "name": "Jill's Knife",
         "decimal": "1",
         "count": 1,
-        "progression": 0
+        "progression": 1
     },
     {
         "type": "Weapon",
         "name": "Chris's Knife",
         "decimal": "2",
         "count": 1,
-        "progression": 0
+        "progression": 1
     },
     {
         "type": "Weapon",
@@ -23,7 +23,7 @@
     },
     {
         "type": "Weapon",
-        "name": "Self Defense Gun",
+        "name": "Self-Defense Gun",
         "decimal": "4",
         "count": 1,
         "progression": 0
@@ -45,11 +45,11 @@
     },
     {
         "type": "Weapon",
-        "name": "Grenade Launcher - Grenade Shells",
+        "name": "Grenade Launcher - Grenade Rounds",
         "decimal": "7",
         "count": 6,
         "progression": 0,
-        "ammo": "Grenade Shells"
+        "ammo": "Grenade Rounds"
     },
     {
         "type": "Weapon",
@@ -113,7 +113,7 @@
     },
     {
         "type": "Ammo",
-        "name": "Grenade Shells",
+        "name": "Grenade Rounds",
         "decimal": "16",
         "count": 6,
         "progression": 0
@@ -158,7 +158,7 @@
         "name": "Book of Curses",
         "decimal": "22",
         "count": 1,
-        "progression": 0
+        "progression": 1
     },
     {
         "type": "Gating",
@@ -176,7 +176,7 @@
     },
     {
         "type": "Ammo",
-        "name": "Magnum Ammo",
+        "name": "Magnum Rounds",
         "decimal": "25",
         "count": 6,
         "progression": 0
@@ -372,7 +372,7 @@
     },
     {
         "type": "Key",
-        "name": "Stone And Metal Object",
+        "name": "Stone and Metal Object",
         "decimal": "53",
         "count": 1,
         "progression": 1
@@ -478,7 +478,7 @@
         "name": "Survival Knife",
         "decimal": "66",
         "count": 1,
-        "progression": 0
+        "progression": 1
     },
     {
         "type": "Gating",
@@ -517,21 +517,21 @@
     },
     {
         "type": "Gating",
-        "name": "Red Gem",
+        "name": "Red Gemstone",
         "decimal": "72",
         "count": 1,
         "progression": 1
     },
     {
         "type": "Gating",
-        "name": "Blue Gem",
+        "name": "Blue Gemstone",
         "decimal": "73",
         "count": 1,
         "progression": 1
     },
     {
         "type": "Gating",
-        "name": "Yellow Gem",
+        "name": "Yellow Gemstone",
         "decimal": "74",
         "count": 1,
         "progression": 1
@@ -555,7 +555,7 @@
         "name": "Lighter",
         "decimal": "77",
         "count": 1,
-        "progression": 0
+        "progression": 1
     },
     {
         "type": "Gating",
@@ -667,21 +667,21 @@
         "name": "MO Disk 1",
         "decimal": "93",
         "count": 1,
-        "progression": 0
+        "progression": 1
     },
     {
         "type": "Gating",
         "name": "MO Disk 2",
         "decimal": "94",
         "count": 1,
-        "progression": 0
+        "progression": 1
     },
     {
         "type": "Gating",
         "name": "MO Disk 3",
         "decimal": "95",
         "count": 1,
-        "progression": 0
+        "progression": 1
     },
     {
         "type": "Gating",
@@ -720,7 +720,7 @@
     },
     {
         "type": "Recovery",
-        "name": "Aid Box - First Aid Spray",
+        "name": "First Aid Box - First Aid Spray",
         "decimal": "101",
         "count": 1,
         "progression": 0
@@ -741,14 +741,14 @@
     },
     {
         "type": "Recovery",
-        "name": "Aid Box - Green Herb",
+        "name": "First Aid Box - Green Herb",
         "decimal": "104",
         "count": 1,
         "progression": 0
     },
     {
         "type": "Recovery",
-        "name": "Aid Box - Blue Herb",
+        "name": "First Aid Box - Blue Herb",
         "decimal": "105",
         "count": 1,
         "progression": 0
@@ -895,7 +895,7 @@
     },
     {
         "type": "Gating",
-        "name": "Mask Without Eye",
+        "name": "Mask Without Eyes",
         "decimal": "126",
         "count": 1,
         "progression": 1
@@ -919,7 +919,7 @@
         "name": "Musical Score - Sheet",
         "decimal": "129",
         "count": 1,
-        "progression": 0
+        "progression": 1
     },
     {
         "type": "Lore",
