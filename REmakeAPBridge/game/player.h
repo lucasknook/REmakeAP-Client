@@ -2,6 +2,7 @@
 
 #include <Windows.h>
 #include <cstdint>
+#include <cstddef>
 
 namespace Player {
     // Address of the global pointer to the player structure.

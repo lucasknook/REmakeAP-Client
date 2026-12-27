@@ -14,6 +14,7 @@ static const unordered_map<string, vector<string>> functionDictionary = {
 	// Events handled by the Archipelago client.
 	{"deliverItem", {"deliveryId", "itemId", "value"}},
 	{"deathLinkReceived", {"source", "cause"}},
+	{"setLocationData", {"locations"}},
 
 	// Responses
 	{"handshake", {"version", "title"}}

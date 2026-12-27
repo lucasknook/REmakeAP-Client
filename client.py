@@ -23,13 +23,16 @@ DLL_PORT = 52451
 DLL_RECONNECT_DELAY_SECONDS = 1.0
 
 # Archipelago room settings. Set AP_SERVER_ADDRESS to an empty string to disable Archipelago.
-AP_SERVER_ADDRESS = ""
-AP_SLOT_NAME = ""
+AP_SERVER_ADDRESS = "localhost"
+AP_SLOT_NAME = "wesker_RE1"
 AP_PASSWORD = ""
 
-# Keep the corrected RE1 item definitions beside client.py.
-ITEMS_JSON_PATH = Path(__file__).resolve().parent / "items.json"
+# APWorld data is copied into the client repository under data/.
+DATA_DIR = Path(__file__).resolve().parent / "data"
+ITEMS_JSON_PATH = DATA_DIR / "items.json"
+LOCATION_DATA_DIR = DATA_DIR
 _item_definitions = None
+_location_definitions = {}
 
 class State(Enum):
     DISCONNECTED = 1
@@ -37,10 +40,10 @@ class State(Enum):
     CONNECTED = 3
 
 class RE1RContext(CommonContext):
-    tags = CommonContext.tags | {"DeathLink", "TextOnly"}
+    tags = CommonContext.tags | {"DeathLink"}
     game = None
     items_handling = 0b111
-    want_slot_data = False
+    want_slot_data = True
 
     def __init__(self):
         super().__init__()
@@ -62,14 +65,89 @@ class RE1RContext(CommonContext):
             print(f"Character: {self.slot_data.get('character', 'Unknown')}")
             print(f"Difficulty: {self.slot_data.get('difficulty', 'Unknown')}")
 
+            # If the DLL is already connected, provide its pickup classification table.
+            SendLocationDataToDLL()
+
+            # Flags may arrive before the AP connection completes.
+            asyncio.create_task(self.SyncObservedLocationChecks())
+
         elif cmd == "ReceivedItems":
             new_items = self.items_received[self.last_logged_item_count:]
 
             for item in new_items:
                 sender = self.player_names.get(item.player, f"Player {item.player}")
-                ProcessReceivedItem(item.item, source=f"Archipelago ({sender})")
+                ProcessReceivedItem(
+                    item.item,
+                    source=f"Archipelago ({sender})",
+                    source_location_id=getattr(item, "location", None),
+                    sender_player=getattr(item, "player", None),
+                )
 
             self.last_logged_item_count = len(self.items_received)
+
+    async def SyncObservedLocationChecks(self):
+        """Translate observed Group 3 flags into this slot's AP location IDs."""
+        if self.server is None or self.slot is None:
+            return
+
+        character = str(self.slot_data.get("character", "")).strip().lower()
+        character_offsets = {"chris": 0, "jill": 1000}
+        if character not in character_offsets:
+            print(
+                "Cannot submit location checks: slot_data contains an "
+                f"unknown character {character!r}."
+            )
+            return
+
+        try:
+            location_name_lookup = self.location_names[self.game]
+        except (KeyError, TypeError):
+            print(
+                "Cannot submit location checks: the Archipelago location "
+                "data package is not available."
+            )
+            return
+
+        with observed_location_flags_lock:
+            flags_to_sync = set(observed_location_flags)
+
+        offset = character_offsets[character]
+        location_ids = set()
+        unmapped_flags = []
+
+        for flag in flags_to_sync:
+            location_id = offset + flag
+
+            # Membership filters unused bits in the Group 3 flag bank.
+            # Victory (512/1512) is not a physical Group 3 flag.
+            if location_id in location_name_lookup:
+                location_ids.add(location_id)
+            else:
+                unmapped_flags.append(flag)
+
+        if unmapped_flags:
+            print(
+                f"Ignoring {len(unmapped_flags)} Group 3 flag(s) that do not "
+                "correspond to locations in this AP world."
+            )
+
+        if not location_ids:
+            return
+
+        # CommonClient retains locations_checked across AP reconnects.
+        self.locations_checked |= location_ids
+        newly_checked = await self.check_locations(location_ids)
+
+        for location_id in sorted(newly_checked):
+            try:
+                location_name = self.location_names.lookup_in_game(
+                    location_id,
+                    self.game,
+                )
+            except Exception:
+                location_name = str(location_id)
+
+            print(f"Location checked: {location_name} (ID: {location_id})")
 
 
     async def server_auth(self, password_requested=False):
@@ -86,6 +164,13 @@ class RE1RContext(CommonContext):
 
 ap_context = None
 ap_loop = None
+
+# Group 3 flags reported by the DLL. Keep them if AP is not connected yet.
+observed_location_flags = set()
+observed_location_flags_lock = threading.Lock()
+
+# DLL -> Python event contract:
+# eventType="locationFlagsChanged", args={"flags": [game_flag, ...]}
 
 
 async def ArchipelagoMain(address, username, password):
@@ -336,7 +421,7 @@ def ConvertAPItemID(ap_item_id: int) -> int:
 
 
 def LoadItemDefinitions():
-    """Load the RE1 items.json file once, from beside client.py."""
+    """Load the APWorld item definitions from data/items.json."""
     global _item_definitions
 
     if _item_definitions is not None:
@@ -352,16 +437,124 @@ def LoadItemDefinitions():
         )
         return None
     except (OSError, json.JSONDecodeError) as error:
-        print(f"Could not load {ITEMS_JSON_PATH.name}: {error}")
+        print(f"Could not load item definitions from {ITEMS_JSON_PATH}: {error}")
         return None
 
     if not isinstance(data, list):
-        print(f"Invalid {ITEMS_JSON_PATH.name}: expected a JSON list.")
+        print(f"Invalid item data at {ITEMS_JSON_PATH}: expected a JSON list.")
         return None
 
     _item_definitions = data
-    print(f"Loaded {len(_item_definitions)} item definitions from {ITEMS_JSON_PATH.name}.")
+    print(f"Loaded {len(_item_definitions)} item definitions from {ITEMS_JSON_PATH}.")
     return _item_definitions
+
+
+def LoadLocationDefinitions(character: str, difficulty: str):
+    """
+    Load physical location definitions from the APWorld data tree.
+
+    Standard locations are always loaded. Hardcore-only locations are added
+    for Hardcore slots, matching the APWorld's separate location file.
+    The returned dictionary is indexed by the game's raw Group 3 game_flag.
+    """
+    character = str(character).strip().lower()
+    difficulty = str(difficulty).strip().lower()
+    cache_key = (character, difficulty)
+
+    if cache_key in _location_definitions:
+        return _location_definitions[cache_key]
+
+    if character not in {"chris", "jill"}:
+        print(f"Cannot load location data: unsupported character {character!r}.")
+        return None
+
+    location_files = [LOCATION_DATA_DIR / character / "locations.json"]
+    if difficulty == "hardcore":
+        location_files.append(
+            LOCATION_DATA_DIR / character / "locations_hardcore.json"
+        )
+
+    locations_by_flag = {}
+
+    for path in location_files:
+        try:
+            with path.open("r", encoding="utf-8") as file:
+                data = json.load(file)
+        except FileNotFoundError:
+            # Hardcore location files may legitimately be absent/empty for a
+            # character, but the standard file is required.
+            if path.name == "locations_hardcore.json":
+                continue
+            print(f"Cannot load location data: file not found at {path}.")
+            return None
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"Could not load location data from {path}: {error}")
+            return None
+
+        if not isinstance(data, list):
+            print(f"Invalid location data at {path}: expected a JSON list.")
+            return None
+
+        for location in data:
+            if not isinstance(location, dict):
+                continue
+
+            raw_flag = location.get("game_flag")
+            if raw_flag is None or str(raw_flag).lower() == "undefined":
+                continue
+
+            try:
+                game_flag = int(raw_flag)
+            except (TypeError, ValueError):
+                print(
+                    f"Skipping location with invalid game_flag {raw_flag!r} "
+                    f"in {path.name}."
+                )
+                continue
+
+            if not 0 <= game_flag < 512:
+                print(
+                    f"Skipping location with out-of-range game_flag "
+                    f"{game_flag} in {path.name}."
+                )
+                continue
+
+            if game_flag in locations_by_flag:
+                print(
+                    f"Duplicate game_flag {game_flag} in APWorld location data "
+                    f"for {character}; refusing ambiguous lookup."
+                )
+                return None
+
+            locations_by_flag[game_flag] = location
+
+    _location_definitions[cache_key] = locations_by_flag
+    print(
+        f"Loaded {len(locations_by_flag)} {character} location definition(s) "
+        f"for {difficulty or 'normal'} difficulty."
+    )
+    return locations_by_flag
+
+
+def IsLocationRandomized(game_flag: int, character: str, difficulty: str):
+    """
+    Return True/False for a known location, or None if it cannot be classified.
+
+    As in RE2R, randomized=0 is vanilla unless force_item is set. Missing
+    randomized values default to randomized.
+    """
+    locations = LoadLocationDefinitions(character, difficulty)
+    if locations is None:
+        return None
+
+    location = locations.get(int(game_flag))
+    if location is None:
+        return None
+
+    return (
+        location.get("randomized", 1) != 0
+        or bool(location.get("force_item"))
+    )
 
 
 def FindItemDefinitionByNativeID(native_item_id: int):
@@ -380,7 +573,7 @@ def FindItemDefinitionByNativeID(native_item_id: int):
                 return item_data
         except (TypeError, ValueError):
             print(
-                f"Skipping invalid decimal ID in items.json for "
+                f"Skipping invalid decimal ID in {ITEMS_JSON_PATH.name} for "
                 f"{item_data.get('name', 'unnamed item')}."
             )
 
@@ -390,18 +583,21 @@ def FindItemDefinitionByNativeID(native_item_id: int):
 def FindSpecialItemByAPID(ap_item_id: int):
     """
     Find entries without a native decimal ID, such as Victory.
-    These are recognized but must not be sent to the native Item Box.
+    Normalize the character offset just as we do for ordinary item IDs.
+    These items are recognized but must not be sent to the native Item Box.
     """
     definitions = LoadItemDefinitions()
     if definitions is None:
         return None
+
+    normalized_ap_item_id = ConvertAPItemID(ap_item_id)
 
     for item_data in definitions:
         if item_data.get("decimal") is not None:
             continue
 
         try:
-            if int(item_data.get("id")) == ap_item_id:
+            if int(item_data.get("id")) == normalized_ap_item_id:
                 return item_data
         except (TypeError, ValueError):
             continue
@@ -409,11 +605,60 @@ def FindSpecialItemByAPID(ap_item_id: int):
     return None
 
 
-def ProcessReceivedItem(ap_item_id: int, source: str = "Archipelago"):
+def IsOwnVanillaLocationItem(source_location_id, sender_player):
+    """Return True when an AP item originated from this slot's vanilla location.
+
+    Those pickups already award their vanilla item through the game's normal
+    interaction, so their corresponding AP ReceivedItem must not be duplicated
+    into the Item Box.
+    """
+    context = ap_context
+    if context is None or context.slot is None:
+        return False
+
+    # NetworkItem.player identifies the slot that owns/sent the source location.
+    # Do not apply this slot's location table to items originating elsewhere.
+    if sender_player != context.slot:
+        return False
+
+    character = str(context.slot_data.get("character", "")).strip().lower()
+    difficulty = str(context.slot_data.get("difficulty", "")).strip().lower()
+    character_offsets = {"chris": 0, "jill": 1000}
+    offset = character_offsets.get(character)
+    if offset is None:
+        return False
+
+    try:
+        location_id = int(source_location_id)
+    except (TypeError, ValueError):
+        return False
+
+    game_flag = location_id - offset
+    if not 0 <= game_flag < 512:
+        return False
+
+    randomized = IsLocationRandomized(game_flag, character, difficulty)
+    return randomized is False
+
+
+def ProcessReceivedItem(
+    ap_item_id: int,
+    source: str = "Archipelago",
+    source_location_id=None,
+    sender_player=None,
+):
     """
     Shared item-processing path for real ReceivedItems packets and
     the test-receive console command.
     """
+    if IsOwnVanillaLocationItem(source_location_id, sender_player):
+        print(
+            f"[{source}] Item from this slot's vanilla location "
+            f"{source_location_id} will not be sent to the Item Box; "
+            "the game already awards the vanilla pickup."
+        )
+        return
+
     try:
         ap_item_id = int(ap_item_id)
     except (TypeError, ValueError):
@@ -444,7 +689,7 @@ def ProcessReceivedItem(ap_item_id: int, source: str = "Archipelago"):
     except (KeyError, TypeError, ValueError):
         print(
             f"[{source}] Item '{item_data.get('name', 'Unknown')}' has no valid "
-            "count in items.json; not queued."
+            f"count in {ITEMS_JSON_PATH.name}; not queued."
         )
         return
 
@@ -591,6 +836,116 @@ def QueueLength():
         return len(pending_item_queue)
 
 
+def SendLocationDataToDLL():
+    """Send the active slot's randomized/vanilla pickup table to the DLL."""
+    if state != State.CONNECTED or dll_bridge is None or not dll_bridge.connected:
+        return
+
+    context = ap_context
+    if context is None or context.slot is None:
+        return
+
+    character = str(context.slot_data.get("character", "")).strip().lower()
+    difficulty = str(context.slot_data.get("difficulty", "")).strip().lower()
+    locations = LoadLocationDefinitions(character, difficulty)
+    if locations is None:
+        print("Cannot send pickup classification: location definitions could not be loaded.")
+        return
+
+    entries = []
+    for game_flag in sorted(locations):
+        randomized = IsLocationRandomized(game_flag, character, difficulty)
+        if randomized is None:
+            print(f"Cannot send pickup classification: game flag {game_flag} is unclassified.")
+            return
+        entries.append({"gameFlag": game_flag, "randomized": randomized})
+
+    if not entries:
+        print("Cannot send pickup classification: location table is empty.")
+        return
+
+    SendMessage({
+        "messageType": "event",
+        "eventType": "setLocationData",
+        "args": {"locations": entries}
+    })
+    print(f"Sent {len(entries)} pickup classifications to the DLL ({character}, {difficulty or 'normal'}).")
+
+
+def HandleLocationDataReady(args):
+    if not VerifyFunctionArguments("locationDataReady", args):
+        print("Ignoring malformed locationDataReady acknowledgement.")
+        return
+
+    count = args["count"]
+    if type(count) is not int or not 1 <= count <= 512:
+        print("Ignoring invalid locationDataReady acknowledgement count.")
+        return
+
+    print(f"DLL confirmed receipt of {count} pickup classifications.")
+
+
+def HandleLocationPickedUp(args):
+    """Handle a physical pickup event reported by the DLL's Hook B."""
+    if not VerifyFunctionArguments("locationPickedUp", args):
+        print("Ignoring malformed locationPickedUp event.")
+        return
+
+    game_flag = args["gameFlag"]
+    if type(game_flag) is not int or not 0 <= game_flag < 512:
+        print(
+            "Ignoring locationPickedUp event: gameFlag must be an integer "
+            "in the range 0..511."
+        )
+        return
+
+    print(f"Pickup detected by Hook B: Group 3 game flag {game_flag}.")
+    # Reuse the existing flag-to-AP-ID mapping and reconnect-safe pending set.
+    HandleLocationFlags({"flags": [game_flag]})
+
+
+def HandleLocationFlags(args):
+    """Record Group 3 flags and submit them when the AP slot is connected."""
+    if not VerifyFunctionArguments("locationFlagsChanged", args):
+        print("Ignoring malformed locationFlagsChanged event.")
+        return
+
+    raw_flags = args["flags"]
+    if any(type(flag) is not int or not 0 <= flag < 512 for flag in raw_flags):
+        print(
+            "Ignoring locationFlagsChanged event: flags must be integer "
+            "values in the range 0..511."
+        )
+        return
+
+    if not raw_flags:
+        return
+
+    with observed_location_flags_lock:
+        before = len(observed_location_flags)
+        observed_location_flags.update(raw_flags)
+        added_count = len(observed_location_flags) - before
+
+    if added_count:
+        print(f"Received {added_count} new Group 3 location flag(s) from the DLL.")
+
+    context = ap_context
+    loop = ap_loop
+    if context is None or loop is None:
+        return
+
+    if context.server is None or context.slot is None:
+        return
+
+    try:
+        asyncio.run_coroutine_threadsafe(
+            context.SyncObservedLocationChecks(),
+            loop,
+        )
+    except RuntimeError as error:
+        print(f"Could not schedule location checks: {error}")
+
+
 def ProcessCommand(command):
     global state
     match state:
@@ -624,6 +979,7 @@ def ProcessCommand(command):
                                 return
                             state = State.CONNECTED
                             print("Successfully connected to DLL Server")
+                            SendLocationDataToDLL()
                         case _:
                             print(f"Invalid eventType {command['eventType']}")
                 case _:
@@ -655,6 +1011,12 @@ def ProcessCommand(command):
                             HandleLocalDeath()
                         case "itemDeliveryResult":
                             HandleItemDeliveryResult(command["args"])
+                        case "locationFlagsChanged":
+                            HandleLocationFlags(command["args"])
+                        case "locationPickedUp":
+                            HandleLocationPickedUp(command["args"])
+                        case "locationDataReady":
+                            HandleLocationDataReady(command["args"])
                         case _:
                             print(f"Invalid eventType {command['eventType']}")
                 case _:

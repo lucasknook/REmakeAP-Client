@@ -9,6 +9,15 @@ functionDictionary = {
     "handshakeConfirmed": {},
     "print": {
         "messageToCopy": str
+    },
+    "locationFlagsChanged": {
+        "flags": list
+    },
+    "locationDataReady": {
+        "count": int
+    },
+    "locationPickedUp": {
+        "gameFlag": int
     }
 }
 
