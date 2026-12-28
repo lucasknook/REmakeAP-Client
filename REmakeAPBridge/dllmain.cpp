@@ -689,14 +689,16 @@ void Handshake(string version, string title) {
         }
         // Physical pickup events now come from Hook B. Do not start the old
         // initial Group-3 flag scanner: save-file flags are not pickup events.
-        json hookStatus = {
-            {"messageType", EVENTMESSAGE},
-            {"eventType", "print"},
-            {"args", {{"messageToCopy", pickupObservationHookInstalled.load()
-                ? "Pickup Hook B installed: randomized rewards are suppressed when location data is ready."
-                : "WARNING: pickup Hook B was not installed; check the DLL debug output and executable build."}}}
-        };
-        SendJsonMessage(hookStatus);
+        if (!pickupObservationHookInstalled.load())
+        {
+            json hookStatus = {
+                {"messageType", EVENTMESSAGE},
+                {"eventType", "print"},
+                {"args", {{"messageToCopy",
+                    "WARNING: pickup Hook B was not installed; check the DLL debug output and executable build."}}}
+            };
+            SendJsonMessage(hookStatus);
+        }
 	}
 }
 

@@ -1,5 +1,3 @@
-import socket
-import json
 import threading
 import asyncio
 import sys
@@ -8,11 +6,23 @@ from pathlib import Path
 from enum import Enum
 from collections import deque
 
+from logging_setup import setup_logging
+
+logger = setup_logging()
+
 ARCHIPELAGO_ROOT = Path(__file__).resolve().parent / "archipelago-source"
 sys.path.insert(0, str(ARCHIPELAGO_ROOT))
 
 from CommonClient import CommonContext
 from functionDictionary import VerifyFunctionArguments
+from dll_bridge import DLLBridge
+from locations import IsLocationRandomized, LoadLocationDefinitions
+from items import (
+    ITEMS_JSON_PATH,
+    ConvertAPItemID,
+    FindItemDefinitionByNativeID,
+    FindSpecialItemByAPID,
+)
 
 TITLE = "RE1 Archipelago Client"
 VERSION = "0.1.0"
@@ -21,13 +31,6 @@ VERSION = "0.1.0"
 DLL_HOST = "127.0.0.1"
 DLL_PORT = 52451
 DLL_RECONNECT_DELAY_SECONDS = 1.0
-
-# APWorld data is copied into the client repository under data/.
-DATA_DIR = Path(__file__).resolve().parent / "data"
-ITEMS_JSON_PATH = DATA_DIR / "items.json"
-LOCATION_DATA_DIR = DATA_DIR
-_item_definitions = None
-_location_definitions = {}
 
 class State(Enum):
     DISCONNECTED = 1
@@ -57,8 +60,8 @@ class RE1RContext(CommonContext):
 
             self.slot_data = args.get("slot_data", {})
 
-            print(f"Character: {self.slot_data.get('character', 'Unknown')}")
-            print(f"Difficulty: {self.slot_data.get('difficulty', 'Unknown')}")
+            logger.debug("Slot character: %s", self.slot_data.get("character", "Unknown"))
+            logger.debug("Slot difficulty: %s", self.slot_data.get("difficulty", "Unknown"))
 
             # If the DLL is already connected, provide its pickup classification table.
             SendLocationDataToDLL()
@@ -88,16 +91,17 @@ class RE1RContext(CommonContext):
         character = str(self.slot_data.get("character", "")).strip().lower()
         character_offsets = {"chris": 0, "jill": 1000}
         if character not in character_offsets:
-            print(
+            logger.error(
                 "Cannot submit location checks: slot_data contains an "
-                f"unknown character {character!r}."
+                "unknown character %r.",
+                character,
             )
             return
 
         try:
             location_name_lookup = self.location_names[self.game]
         except (KeyError, TypeError):
-            print(
+            logger.error(
                 "Cannot submit location checks: the Archipelago location "
                 "data package is not available."
             )
@@ -121,9 +125,9 @@ class RE1RContext(CommonContext):
                 unmapped_flags.append(flag)
 
         if unmapped_flags:
-            print(
-                f"Ignoring {len(unmapped_flags)} Group 3 flag(s) that do not "
-                "correspond to locations in this AP world."
+            logger.debug(
+                "Ignoring %s Group 3 flag(s) that do not correspond to AP locations.",
+                len(unmapped_flags),
             )
 
         if not location_ids:
@@ -142,7 +146,6 @@ class RE1RContext(CommonContext):
             except Exception:
                 location_name = str(location_id)
 
-            print(f"Location checked: {location_name} (ID: {location_id})")
 
 
     async def server_auth(self, password_requested=False):
@@ -196,7 +199,6 @@ async def ArchipelagoMain():
     # The GUI provides Archipelago's connection controls and command input.
     # Networking and Kivy share this event loop; no startup connection is made.
     context.run_gui()
-    print("Archipelago is ready. Connect using the server bar in the GUI.")
 
     try:
         await context.exit_event.wait()
@@ -205,6 +207,15 @@ async def ArchipelagoMain():
 
 state = State.DISCONNECTED
 dll_bridge = None
+
+
+def SetDLLBridgeState(connection_state):
+    """Translate transport lifecycle notifications into the client State enum."""
+    global state
+    if connection_state == "connecting":
+        state = State.CONNECTING
+    elif connection_state == "disconnected":
+        state = State.DISCONNECTED
 
 # In-memory delivery queue for items received from Archipelago or test commands.
 pending_item_queue = deque()
@@ -216,390 +227,35 @@ last_delivery_send = 0.0
 queue_retry_after = 0.0
 
 
-class DLLBridge:
-    """Owns the DLL TCP socket, receive loop, and reconnect lifecycle."""
-
-    def __init__(self, host, port, retry_delay=1.0):
-        self.host = host
-        self.port = port
-        self.retry_delay = retry_delay
-        self._socket = None
-        self._send_lock = threading.Lock()
-        self._stop_event = threading.Event()
-
-    @property
-    def connected(self):
-        with self._send_lock:
-            return self._socket is not None
-
-    def run_forever(self):
-        """Connect, process messages, and retry after a disconnect."""
-        global state
-
-        while not self._stop_event.is_set():
-            sock = None
-            try:
-                print(f"Connecting to DLL bridge at {self.host}:{self.port}...")
-                sock = socket.create_connection((self.host, self.port), timeout=5)
-                sock.settimeout(None)
-                with self._send_lock:
-                    self._socket = sock
-
-                state = State.CONNECTING
-                print("Connected to DLL bridge; waiting for handshake.")
-                ReceiveMessages(sock)
-
-            except OSError as error:
-                if not self._stop_event.is_set():
-                    print(f"DLL bridge connection ended: {error}")
-            finally:
-                self._close_socket(sock)
-                state = State.DISCONNECTED
-
-            if not self._stop_event.is_set():
-                print(f"Retrying DLL connection in {self.retry_delay:g}s...")
-                self._stop_event.wait(self.retry_delay)
-
-    def send(self, message):
-        """Send one newline-delimited JSON message on the active connection."""
-        encoded = (json.dumps(message) + "\n").encode("utf-8")
-        with self._send_lock:
-            sock = self._socket
-            if sock is None:
-                raise OSError("DLL bridge is not connected")
-            sock.sendall(encoded)
-
-    def disconnect(self):
-        """Close the current connection, causing its receive loop to exit."""
-        with self._send_lock:
-            sock = self._socket
-        self._close_socket(sock)
-
-    def stop(self):
-        self._stop_event.set()
-        self.disconnect()
-
-    def _close_socket(self, sock):
-        if sock is None:
-            return
-        with self._send_lock:
-            if self._socket is sock:
-                self._socket = None
-        try:
-            sock.shutdown(socket.SHUT_RDWR)
-        except OSError:
-            pass
-        try:
-            sock.close()
-        except OSError:
-            pass
 
 
 def main():
     global dll_bridge
 
-    print("=== RE1R Archipelago Client ===")
-
     # Keep the existing DLL bridge and item worker off the GUI/AP event loop.
-    threading.Thread(target=ConsoleCommandLoop, daemon=True).start()
     threading.Thread(target=ItemDeliveryWorker, daemon=True).start()
 
-    dll_bridge = DLLBridge(DLL_HOST, DLL_PORT, DLL_RECONNECT_DELAY_SECONDS)
+    dll_bridge = DLLBridge(
+        DLL_HOST,
+        DLL_PORT,
+        on_message=ProcessCommand,
+        on_state_changed=SetDLLBridgeState,
+        retry_delay=DLL_RECONNECT_DELAY_SECONDS,
+        logger=logger,
+    )
     dll_thread = threading.Thread(target=dll_bridge.run_forever, daemon=True)
     dll_thread.start()
 
     try:
         asyncio.run(ArchipelagoMain())
     except KeyboardInterrupt:
-        print("Stopping RE1R client...")
+        logger.debug("Stopping RE1R client.")
     except Exception as error:
-        print(f"Archipelago client error: {error}")
+        logger.exception("Unexpected Archipelago client error: %s", error)
     finally:
         dll_bridge.stop()
-        print("DLL bridge stopped.")
+        logger.debug("DLL bridge stopped.")
 
-
-def ReceiveMessages(sock):
-    """Read newline-delimited JSON messages from one DLL connection."""
-    received = b""
-    while True:
-        try:
-            chunk = sock.recv(4096)
-            if not chunk:
-                print("DLL closed the connection.")
-                return
-            received += chunk
-
-            while b"\n" in received:
-                raw_message, received = received.split(b"\n", 1)
-                if not raw_message.strip():
-                    continue
-                try:
-                    full_message = raw_message.decode("utf-8")
-                except UnicodeDecodeError as error:
-                    print(f"Ignoring non-UTF-8 DLL message: {error}")
-                    continue
-
-                decoded_message = DecodeMessage(full_message)
-                if decoded_message is None:
-                    print("Ignoring malformed JSON received from DLL.")
-                    continue
-                try:
-                    ProcessCommand(decoded_message)
-                except (KeyError, TypeError, ValueError) as error:
-                    print(f"Ignoring malformed DLL command: {error}")
-        except OSError as error:
-            print(f"DLL receive error: {error}")
-            return
-
-
-def ConsoleCommandLoop():
-    """Accept manual queue test commands without blocking the DLL receive loop."""
-    while True:
-        try:
-            command = input().strip()
-        except (EOFError, OSError):
-            return
-
-        parts = command.split()
-        if not parts:
-            continue
-
-        action = parts[0].lower()
-
-        if action == "queue-add":
-            if len(parts) != 3:
-                print("Usage: queue-add <native_item_id> <value>")
-                continue
-            try:
-                item_id = int(parts[1], 0)
-                value = int(parts[2], 0)
-            except ValueError:
-                print("Item ID and value must be integers (decimal or 0x-prefixed hex).")
-                continue
-            if item_id <= 0 or value < 0 or item_id > 0x7FFFFFFF or value > 0x7FFFFFFF:
-                print("Item ID must be positive and both values must fit in a signed 32-bit integer.")
-                continue
-            EnqueueItem(item_id, value)
-
-        elif action == "queue-test":
-            # Known-good native test tuple previously confirmed in-game.
-            EnqueueItem(0x44, 3)
-
-        elif action == "test-receive":
-            if len(parts) != 2:
-                print("Usage: test-receive <archipelago_item_id>")
-                continue
-            try:
-                ap_item_id = int(parts[1], 0)
-            except ValueError:
-                print("Archipelago item ID must be an integer (decimal or 0x-prefixed hex).")
-                continue
-            ProcessReceivedItem(ap_item_id, source="TEST")
-
-        elif action == "queue-status":
-            PrintQueueStatus()
-
-        elif action == "queue-retry":
-            global queue_retry_after
-            with queue_lock:
-                queue_retry_after = 0.0
-            print("Queue retry requested.")
-
-        else:
-            print(
-                "Commands: queue-add <item_id> <value>, queue-test, "
-                "test-receive <ap_item_id>, queue-status, queue-retry"
-            )
-
-
-def ConvertAPItemID(ap_item_id: int) -> int:
-    return ap_item_id % 1000
-
-
-def LoadItemDefinitions():
-    """Load the APWorld item definitions from data/items.json."""
-    global _item_definitions
-
-    if _item_definitions is not None:
-        return _item_definitions
-
-    try:
-        with ITEMS_JSON_PATH.open("r", encoding="utf-8") as file:
-            data = json.load(file)
-    except FileNotFoundError:
-        print(
-            f"Cannot process received items: {ITEMS_JSON_PATH.name} "
-            f"was not found beside client.py."
-        )
-        return None
-    except (OSError, json.JSONDecodeError) as error:
-        print(f"Could not load item definitions from {ITEMS_JSON_PATH}: {error}")
-        return None
-
-    if not isinstance(data, list):
-        print(f"Invalid item data at {ITEMS_JSON_PATH}: expected a JSON list.")
-        return None
-
-    _item_definitions = data
-    print(f"Loaded {len(_item_definitions)} item definitions from {ITEMS_JSON_PATH}.")
-    return _item_definitions
-
-
-def LoadLocationDefinitions(character: str, difficulty: str):
-    """
-    Load physical location definitions from the APWorld data tree.
-
-    Standard locations are always loaded. Hardcore-only locations are added
-    for Hardcore slots, matching the APWorld's separate location file.
-    The returned dictionary is indexed by the game's raw Group 3 game_flag.
-    """
-    character = str(character).strip().lower()
-    difficulty = str(difficulty).strip().lower()
-    cache_key = (character, difficulty)
-
-    if cache_key in _location_definitions:
-        return _location_definitions[cache_key]
-
-    if character not in {"chris", "jill"}:
-        print(f"Cannot load location data: unsupported character {character!r}.")
-        return None
-
-    location_files = [LOCATION_DATA_DIR / character / "locations.json"]
-    if difficulty == "hardcore":
-        location_files.append(
-            LOCATION_DATA_DIR / character / "locations_hardcore.json"
-        )
-
-    locations_by_flag = {}
-
-    for path in location_files:
-        try:
-            with path.open("r", encoding="utf-8") as file:
-                data = json.load(file)
-        except FileNotFoundError:
-            # Hardcore location files may legitimately be absent/empty for a
-            # character, but the standard file is required.
-            if path.name == "locations_hardcore.json":
-                continue
-            print(f"Cannot load location data: file not found at {path}.")
-            return None
-        except (OSError, json.JSONDecodeError) as error:
-            print(f"Could not load location data from {path}: {error}")
-            return None
-
-        if not isinstance(data, list):
-            print(f"Invalid location data at {path}: expected a JSON list.")
-            return None
-
-        for location in data:
-            if not isinstance(location, dict):
-                continue
-
-            raw_flag = location.get("game_flag")
-            if raw_flag is None or str(raw_flag).lower() == "undefined":
-                continue
-
-            try:
-                game_flag = int(raw_flag)
-            except (TypeError, ValueError):
-                print(
-                    f"Skipping location with invalid game_flag {raw_flag!r} "
-                    f"in {path.name}."
-                )
-                continue
-
-            if not 0 <= game_flag < 512:
-                print(
-                    f"Skipping location with out-of-range game_flag "
-                    f"{game_flag} in {path.name}."
-                )
-                continue
-
-            if game_flag in locations_by_flag:
-                print(
-                    f"Duplicate game_flag {game_flag} in APWorld location data "
-                    f"for {character}; refusing ambiguous lookup."
-                )
-                return None
-
-            locations_by_flag[game_flag] = location
-
-    _location_definitions[cache_key] = locations_by_flag
-    print(
-        f"Loaded {len(locations_by_flag)} {character} location definition(s) "
-        f"for {difficulty or 'normal'} difficulty."
-    )
-    return locations_by_flag
-
-
-def IsLocationRandomized(game_flag: int, character: str, difficulty: str):
-    """
-    Return True/False for a known location, or None if it cannot be classified.
-
-    As in RE2R, randomized=0 is vanilla unless force_item is set. Missing
-    randomized values default to randomized.
-    """
-    locations = LoadLocationDefinitions(character, difficulty)
-    if locations is None:
-        return None
-
-    location = locations.get(int(game_flag))
-    if location is None:
-        return None
-
-    return (
-        location.get("randomized", 1) != 0
-        or bool(location.get("force_item"))
-    )
-
-
-def FindItemDefinitionByNativeID(native_item_id: int):
-    """Find an ordinary RE1 item by its decimal in-game ID."""
-    definitions = LoadItemDefinitions()
-    if definitions is None:
-        return None
-
-    for item_data in definitions:
-        decimal_id = item_data.get("decimal")
-        if decimal_id is None:
-            continue
-
-        try:
-            if int(str(decimal_id), 10) == native_item_id:
-                return item_data
-        except (TypeError, ValueError):
-            print(
-                f"Skipping invalid decimal ID in {ITEMS_JSON_PATH.name} for "
-                f"{item_data.get('name', 'unnamed item')}."
-            )
-
-    return None
-
-
-def FindSpecialItemByAPID(ap_item_id: int):
-    """
-    Find entries without a native decimal ID, such as Victory.
-    Normalize the character offset just as we do for ordinary item IDs.
-    These items are recognized but must not be sent to the native Item Box.
-    """
-    definitions = LoadItemDefinitions()
-    if definitions is None:
-        return None
-
-    normalized_ap_item_id = ConvertAPItemID(ap_item_id)
-
-    for item_data in definitions:
-        if item_data.get("decimal") is not None:
-            continue
-
-        try:
-            if int(item_data.get("id")) == normalized_ap_item_id:
-                return item_data
-        except (TypeError, ValueError):
-            continue
-
-    return None
 
 
 def IsOwnVanillaLocationItem(source_location_id, sender_player):
@@ -646,20 +302,20 @@ def ProcessReceivedItem(
 ):
     """
     Shared item-processing path for real ReceivedItems packets and
-    the test-receive console command.
+    incoming Archipelago ReceivedItems packets.
     """
     if IsOwnVanillaLocationItem(source_location_id, sender_player):
-        print(
-            f"[{source}] Item from this slot's vanilla location "
-            f"{source_location_id} will not be sent to the Item Box; "
-            "the game already awards the vanilla pickup."
+        logger.debug(
+            "[%s] Suppressed item from this slot's vanilla location %s.",
+            source,
+            source_location_id,
         )
         return
 
     try:
         ap_item_id = int(ap_item_id)
     except (TypeError, ValueError):
-        print(f"Ignoring invalid received item ID: {ap_item_id!r}")
+        logger.warning("Ignoring invalid received item ID: %r", ap_item_id)
         return
 
     native_item_id = ConvertAPItemID(ap_item_id)
@@ -668,40 +324,50 @@ def ProcessReceivedItem(
     if item_data is None:
         special_item = FindSpecialItemByAPID(ap_item_id)
         if special_item is not None:
-            print(
-                f"[{source}] Received special item '{special_item.get('name', 'Unknown')}' "
-                f"(AP ID: {ap_item_id}); it has no native RE1 item ID and will not "
-                "be sent to the Item Box."
+            logger.debug(
+                "[%s] Special item %r (AP ID: %s) has no native RE1 item ID.",
+                source,
+                special_item.get("name", "Unknown"),
+                ap_item_id,
             )
             return
 
-        print(
-            f"[{source}] Unknown item ID {ap_item_id} "
-            f"(converted native ID: {native_item_id}); not queued."
+        logger.warning(
+            "[%s] Unknown item ID %s (converted native ID: %s); not queued.",
+            source,
+            ap_item_id,
+            native_item_id,
         )
         return
 
     try:
         quantity = int(item_data["count"])
     except (KeyError, TypeError, ValueError):
-        print(
-            f"[{source}] Item '{item_data.get('name', 'Unknown')}' has no valid "
-            f"count in {ITEMS_JSON_PATH.name}; not queued."
+        logger.error(
+            "[%s] Item %r has no valid count in %s; not queued.",
+            source,
+            item_data.get("name", "Unknown"),
+            ITEMS_JSON_PATH.name,
         )
         return
 
     if native_item_id <= 0 or quantity <= 0:
-        print(
-            f"[{source}] Invalid native item data for "
-            f"'{item_data.get('name', 'Unknown')}': "
-            f"item_id={native_item_id}, count={quantity}; not queued."
+        logger.error(
+            "[%s] Invalid native item data for %r: item_id=%s, count=%s; not queued.",
+            source,
+            item_data.get("name", "Unknown"),
+            native_item_id,
+            quantity,
         )
         return
 
-    print(
-        f"[{source}] Received '{item_data.get('name', 'Unknown')}' "
-        f"(AP ID: {ap_item_id} -> native ID: {native_item_id}, "
-        f"quantity: {quantity})."
+    logger.debug(
+        "[%s] Processed item %r (AP ID: %s -> native ID: %s, quantity: %s).",
+        source,
+        item_data.get("name", "Unknown"),
+        ap_item_id,
+        native_item_id,
+        quantity,
     )
     EnqueueItem(native_item_id, quantity)
 
@@ -717,26 +383,14 @@ def EnqueueItem(item_id: int, value: int):
         next_delivery_id += 1
         pending_item_queue.append(delivery)
         position = len(pending_item_queue)
-    print(
-        f"Queued delivery {delivery['delivery_id']}: "
-        f"item_id={item_id} (0x{item_id:X}), value={value}. "
-        f"Queue position: {position}."
+    logger.debug(
+        "Queued delivery %s: item_id=%s (0x%X), value=%s; queue position %s.",
+        delivery["delivery_id"],
+        item_id,
+        item_id,
+        value,
+        position,
     )
-
-
-def PrintQueueStatus():
-    with queue_lock:
-        queued = list(pending_item_queue)
-        in_flight = dict(in_flight_delivery) if in_flight_delivery else None
-
-    print(f"Pending queue: {len(queued)} item(s).")
-    if in_flight:
-        print(f"In flight: delivery {in_flight['delivery_id']}.")
-    for entry in queued:
-        print(
-            f"  #{entry['delivery_id']}: item_id={entry['item_id']} "
-            f"(0x{entry['item_id']:X}), value={entry['value']}"
-        )
 
 
 def ItemDeliveryWorker():
@@ -786,19 +440,20 @@ def HandleItemDeliveryResult(args):
         slot_index = int(args.get("slotIndex", -1))
         duplicate = bool(args.get("duplicate", False))
     except (KeyError, TypeError, ValueError):
-        print("Received malformed item delivery acknowledgement.")
+        logger.warning("Received malformed item delivery acknowledgement.")
         return
 
     with queue_lock:
         if not pending_item_queue:
-            print(f"Ignoring delivery result for #{delivery_id}: queue is empty.")
+            logger.debug("Ignoring delivery result for #%s: queue is empty.", delivery_id)
             return
 
         front = pending_item_queue[0]
         if front["delivery_id"] != delivery_id:
-            print(
-                f"Ignoring out-of-order delivery result #{delivery_id}; "
-                f"current queue head is #{front['delivery_id']}."
+            logger.warning(
+                "Ignoring out-of-order delivery result #%s; current queue head is #%s.",
+                delivery_id,
+                front["delivery_id"],
             )
             return
 
@@ -821,14 +476,18 @@ def HandleItemDeliveryResult(args):
             destination = "the player's subweapon counter"
         else:
             destination = f"Item Box slot {slot_index}"
-        print(
-            f"Delivery #{delivery_id} confirmed in {destination}{suffix}. "
-            f"{QueueLength()} item(s) remain."
+        logger.debug(
+            "Delivery #%s confirmed in %s%s; %s item(s) remain.",
+            delivery_id,
+            destination,
+            suffix,
+            QueueLength(),
         )
     else:
-        print(
-            f"Delivery #{delivery_id} not completed: {status_text}. "
-            "The item remains queued and will be retried."
+        logger.debug(
+            "Delivery #%s not completed: %s. The item remains queued and will be retried.",
+            delivery_id,
+            status_text,
         )
 
 
@@ -850,19 +509,19 @@ def SendLocationDataToDLL():
     difficulty = str(context.slot_data.get("difficulty", "")).strip().lower()
     locations = LoadLocationDefinitions(character, difficulty)
     if locations is None:
-        print("Cannot send pickup classification: location definitions could not be loaded.")
+        logger.error("Cannot send pickup classification: location definitions could not be loaded.")
         return
 
     entries = []
     for game_flag in sorted(locations):
         randomized = IsLocationRandomized(game_flag, character, difficulty)
         if randomized is None:
-            print(f"Cannot send pickup classification: game flag {game_flag} is unclassified.")
+            logger.error("Cannot send pickup classification: game flag %s is unclassified.", game_flag)
             return
         entries.append({"gameFlag": game_flag, "randomized": randomized})
 
     if not entries:
-        print("Cannot send pickup classification: location table is empty.")
+        logger.error("Cannot send pickup classification: location table is empty.")
         return
 
     SendMessage({
@@ -870,37 +529,37 @@ def SendLocationDataToDLL():
         "eventType": "setLocationData",
         "args": {"locations": entries}
     })
-    print(f"Sent {len(entries)} pickup classifications to the DLL ({character}, {difficulty or 'normal'}).")
+    logger.debug("Sent %s pickup classifications to the DLL (%s, %s).", len(entries), character, difficulty or "normal")
 
 
 def HandleLocationDataReady(args):
     if not VerifyFunctionArguments("locationDataReady", args):
-        print("Ignoring malformed locationDataReady acknowledgement.")
+        logger.warning("Ignoring malformed locationDataReady acknowledgement.")
         return
 
     count = args["count"]
     if type(count) is not int or not 1 <= count <= 512:
-        print("Ignoring invalid locationDataReady acknowledgement count.")
+        logger.warning("Ignoring invalid locationDataReady acknowledgement count.")
         return
 
-    print(f"DLL confirmed receipt of {count} pickup classifications.")
+    logger.debug("DLL confirmed receipt of %s pickup classifications.", count)
 
 
 def HandleLocationPickedUp(args):
     """Handle a physical pickup event reported by the DLL's Hook B."""
     if not VerifyFunctionArguments("locationPickedUp", args):
-        print("Ignoring malformed locationPickedUp event.")
+        logger.warning("Ignoring malformed locationPickedUp event.")
         return
 
     game_flag = args["gameFlag"]
     if type(game_flag) is not int or not 0 <= game_flag < 512:
-        print(
+        logger.warning(
             "Ignoring locationPickedUp event: gameFlag must be an integer "
             "in the range 0..511."
         )
         return
 
-    print(f"Pickup detected by Hook B: Group 3 game flag {game_flag}.")
+    logger.debug("Pickup detected by Hook B: Group 3 game flag %s.", game_flag)
     # Reuse the existing flag-to-AP-ID mapping and reconnect-safe pending set.
     HandleLocationFlags({"flags": [game_flag]})
 
@@ -908,12 +567,12 @@ def HandleLocationPickedUp(args):
 def HandleLocationFlags(args):
     """Record Group 3 flags and submit them when the AP slot is connected."""
     if not VerifyFunctionArguments("locationFlagsChanged", args):
-        print("Ignoring malformed locationFlagsChanged event.")
+        logger.warning("Ignoring malformed locationFlagsChanged event.")
         return
 
     raw_flags = args["flags"]
     if any(type(flag) is not int or not 0 <= flag < 512 for flag in raw_flags):
-        print(
+        logger.warning(
             "Ignoring locationFlagsChanged event: flags must be integer "
             "values in the range 0..511."
         )
@@ -928,7 +587,7 @@ def HandleLocationFlags(args):
         added_count = len(observed_location_flags) - before
 
     if added_count:
-        print(f"Received {added_count} new Group 3 location flag(s) from the DLL.")
+        logger.debug("Received %s new Group 3 location flag(s) from the DLL.", added_count)
 
     context = ap_context
     loop = ap_loop
@@ -944,7 +603,7 @@ def HandleLocationFlags(args):
             loop,
         )
     except RuntimeError as error:
-        print(f"Could not schedule location checks: {error}")
+        logger.error("Could not schedule location checks: %s", error)
 
 
 def ProcessCommand(command):
@@ -956,35 +615,35 @@ def ProcessCommand(command):
                 # REQUESTS
                 case "request":
                     if command["requestType"] is None:
-                        print("Invalid Json received")
+                        logger.warning("Invalid JSON received from DLL.")
                         return
                     match command["requestType"]:
                         case "requestHandshake":
                             SendHandshake(command["requestId"])
                         case _:
-                            print(f"Invalid requestType {command['requestType']}")
+                            logger.warning("Invalid DLL requestType %r.", command["requestType"])
                 # EVENTS
                 case "event":
                     if command["eventType"] is None:
-                        print("Invalid Json received")
+                        logger.warning("Invalid JSON received from DLL.")
                         return
                     match command["eventType"]:
                         case "error":
                             if not VerifyFunctionArguments("error", command["args"]):
-                                print("Invalid Json received")
+                                logger.warning("Invalid JSON received from DLL.")
                                 return
-                            print(f"Error {command['args']['errorId']}")
+                            logger.error("DLL reported error %s.", command["args"]["errorId"])
                         case "handshakeConfirmed":
                             if not VerifyFunctionArguments("handshakeConfirmed", command["args"]):
-                                print("Invalid Json received")
+                                logger.warning("Invalid JSON received from DLL.")
                                 return
                             state = State.CONNECTED
-                            print("Successfully connected to DLL Server")
+                            logger.info("Successfully connected to DLL server.")
                             SendLocationDataToDLL()
                         case _:
-                            print(f"Invalid eventType {command['eventType']}")
+                            logger.warning("Invalid DLL eventType %r.", command["eventType"])
                 case _:
-                    print(f"Invalid messageType {command['messageType']}")
+                    logger.warning("Invalid DLL messageType %r.", command["messageType"])
                     return
         #Valid Connected Commands
         case State.CONNECTED:
@@ -992,22 +651,22 @@ def ProcessCommand(command):
                 # REQUESTS
                 case "request":
                     if command["requestType"] is None:
-                        print("Invalid Json received")
+                        logger.warning("Invalid JSON received from DLL.")
                         return
                     match command["requestType"]:
                         case _:
-                            print(f"Invalid requestType {command['requestType']}")
+                            logger.warning("Invalid DLL requestType %r.", command["requestType"])
                 # EVENTS
                 case "event":
                     if command["eventType"] is None:
-                        print("Invalid Json received")
+                        logger.warning("Invalid JSON received from DLL.")
                         return
                     match command["eventType"]:
                         case "print":
                             if not VerifyFunctionArguments("print", command["args"]):
-                                print("Invalid Json received")
+                                logger.warning("Invalid JSON received from DLL.")
                                 return
-                            print(f"{command['args']['messageToCopy']}")
+                            logger.info("%s", command["args"]["messageToCopy"])
                         case "localDeath":
                             HandleLocalDeath()
                         case "itemDeliveryResult":
@@ -1019,9 +678,9 @@ def ProcessCommand(command):
                         case "locationDataReady":
                             HandleLocationDataReady(command["args"])
                         case _:
-                            print(f"Invalid eventType {command['eventType']}")
+                            logger.warning("Invalid DLL eventType %r.", command["eventType"])
                 case _:
-                    print(f"Invalid messageType {command['messageType']}")
+                    logger.warning("Invalid DLL messageType %r.", command["messageType"])
                     return
 
 def InitiateDisconnection():
@@ -1033,21 +692,14 @@ def InitiateDisconnection():
 
 def SendMessage(pythonDict):
     if dll_bridge is None:
-        print("Cannot send message: DLL bridge has not started.")
+        logger.warning("Cannot send message: DLL bridge has not started.")
         return
     try:
         dll_bridge.send(pythonDict)
     except OSError as error:
-        print(f"Could not send message to DLL: {error}")
+        logger.error("Could not send message to DLL: %s", error)
         InitiateDisconnection()
 
-
-def DecodeMessage(message):
-    try:
-        decoded = json.loads(message)
-        return decoded
-    except (json.JSONDecodeError, TypeError):
-        return None
 
 # Archipelago -> DLL. The DLL must recognize "deathLinkReceived".
 def ForwardIncomingDeathLink(data):
@@ -1055,7 +707,7 @@ def ForwardIncomingDeathLink(data):
     cause = str(data.get("cause", ""))
 
     if state != State.CONNECTED or dll_bridge is None or not dll_bridge.connected:
-        print("Incoming DeathLink received, but the DLL is not connected; cannot forward it.")
+        logger.warning("Incoming DeathLink received, but the DLL is not connected; cannot forward it.")
         return
 
     SendMessage({
@@ -1063,7 +715,7 @@ def ForwardIncomingDeathLink(data):
         "eventType": "deathLinkReceived",
         "args": {"source": source, "cause": cause}
     })
-    print(f"Forwarded incoming DeathLink from {source} to the DLL.")
+    logger.info("Forwarded incoming DeathLink from %s to the DLL.", source)
 
 
 # Commands
@@ -1079,10 +731,10 @@ def SendHandshake(requestId: int):
     SendMessage(requestedHandshakeJson)
 
 def HandleLocalDeath():
-    print("Local death detected.")
+    logger.info("Local death detected.")
 
     if ap_context is None or ap_loop is None:
-        print("DeathLink not sent: Archipelago is not initialized.")
+        logger.warning("DeathLink not sent: Archipelago is not initialized.")
         return
 
     try:
@@ -1093,10 +745,10 @@ def HandleLocalDeath():
             except asyncio.CancelledError:
                 return
             if error is not None:
-                print(f"DeathLink send error: {error}")
+                logger.error("DeathLink send error: %s", error)
         future.add_done_callback(report_send_error)
     except RuntimeError as error:
-        print(f"DeathLink not sent: Archipelago event loop is unavailable ({error}).")
+        logger.error("DeathLink not sent: Archipelago event loop is unavailable: %s", error)
 
 
 async def SendLocalDeath():
@@ -1105,34 +757,34 @@ async def SendLocalDeath():
         or ap_context.server is None
         or ap_context.slot is None
     ):
-        print("DeathLink not sent: Archipelago is not connected to a slot.")
+        logger.warning("DeathLink not sent: Archipelago is not connected to a slot.")
         return
 
     await ap_context.send_death("Died in Resident Evil 1.")
-    print("DeathLink send requested.")
+    logger.info("DeathLink sent.")
 
 
 
 def PrintError(errorId: int):
     match errorId:
         case 1001:
-            print("Error 1001: Outdated Client Version")
+            logger.error("DLL error 1001: Outdated client version.")
             if dll_bridge is not None:
                 dll_bridge.stop()
         case 1002:
-            print("Error 1002: Outdated DLL Version")
+            logger.error("DLL error 1002: Outdated DLL version.")
             if dll_bridge is not None:
                 dll_bridge.stop()
         case 1003:
-            print("Error 1003: Malformed Message")
+            logger.error("DLL error 1003: Malformed message.")
         case 1004:
-            print("Error 1004: Illegal Message Type")
+            logger.error("DLL error 1004: Illegal message type.")
         case 1005:
-            print("Error 1005: Illegal Event Type")
+            logger.error("DLL error 1005: Illegal event type.")
         case 1006:
-            print("Error 1006: Illegal Request Type")
+            logger.error("DLL error 1006: Illegal request type.")
         case 1007:
-            print("Error 1007: DLL Not Accepting Messages")
+            logger.error("DLL error 1007: DLL not accepting messages.")
     
 
 if __name__ == "__main__":
