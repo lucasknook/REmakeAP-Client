@@ -6,14 +6,16 @@ from datetime import datetime
 
 def InstallMod():
     #Check if config exists
-    configPath = Path("config.ini")
+    SCRIPT_DIR = Path(__file__).resolve().parent
+    configPath = SCRIPT_DIR / "config.ini"
+
     if not configPath.is_file():
         print("No config file found. Please copy config.example.ini and name the copy 'config.ini'")
         return
         
     #Read config file
     config = configparser.ConfigParser()
-    config.read('config.ini')
+    config.read(configPath)
 
     #Get and verify path
     localPath = config['Paths']['install_folder']
@@ -31,7 +33,7 @@ def InstallMod():
         return
     
     #Get current build
-    currentBuild = Path("Debug/dinput8.dll")
+    currentBuild = SCRIPT_DIR.parent / "Debug" / "dinput8.dll"
     if not currentBuild.exists():
         print("No build found in Debug folder. Please build Release dll")
         return
